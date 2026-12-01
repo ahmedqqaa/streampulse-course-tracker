@@ -1,0 +1,23 @@
+{
+  "name": "streampulse-course-tracker",
+  "version": "1.0.0",
+  "description": "Visual Study Progress Tracker for 10+ Hour YouTube Courses with Screenshot Progress Delta Scanner",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "youtube",
+    "study-tracker",
+    "progress-tracker",
+    "course-tracker",
+    "screenshot-scanner",
+    "vision"
+  ],
+  "author": "Antigravity",
+  "license": "MIT",
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  }
+}
