@@ -36,7 +36,7 @@ void CompanionMonitor::startSession(const QString& targetCourseId, int screenInd
   m_screenIndex = screenIndex;
   m_intervalSec = qMax(3, intervalSec);
   m_sensitivityThreshold = qBound(0.005, sensitivityThreshold, 0.5);
-  m_idleTimeoutMs = qMax<qint64>(15000, staticIdleTimeoutMs);
+  m_idleTimeoutMs = staticIdleTimeoutMs <= 0 ? 0 : staticIdleTimeoutMs;
 
   m_running = true;
   m_paused = false;
@@ -240,7 +240,7 @@ void CompanionMonitor::onClockTick() {
     return;
   }
   const qint64 now = QDateTime::currentMSecsSinceEpoch();
-  const qint64 delta = qBound<qint64>(1, (now - m_lastTickMs + 500) / 1000, 30);
+  const qint64 delta = qBound(qint64(1), (now - m_lastTickMs + 500) / 1000, qint64(30));
   m_lastTickMs = now;
   processClockTick(delta);
 }
@@ -256,7 +256,7 @@ void CompanionMonitor::processClockTick(qint64 deltaSec) {
   m_sessionRecord.totalDurationSec += deltaSec;
 
   const qint64 now = QDateTime::currentMSecsSinceEpoch();
-  if (m_hasResult && m_lastResult.isStudyRelated && (now - m_lastMovementMs) >= m_idleTimeoutMs) {
+  if (m_idleTimeoutMs > 0 && m_hasResult && m_lastResult.isStudyRelated && (now - m_lastMovementMs) >= m_idleTimeoutMs) {
     if (m_lastResult.activityType != "INACTIVE") {
       m_lastResult.activityType = "INACTIVE";
       m_lastResult.isStudyRelated = false;
@@ -315,7 +315,24 @@ void CompanionMonitor::processClockTick(qint64 deltaSec) {
   emit metricsUpdated(m_metrics);
 }
 
-void CompanionMonitor::applyAiClassification(const ActivityObservation& obs) {
+void CompanionMonitor::applyAiClassification(const ActivityObservation& rawObs) {
+  ActivityObservation obs = rawObs;
+  const QString combined = QString("%1 %2 %3 %4")
+                             .arg(obs.subject, obs.topic, obs.reason, obs.evidence.join(' '))
+                             .toLower();
+  static const QStringList kSelfCues = {
+      "deepstudy", "streampulse", "study companion", "ai study monitor", "memefocus", "active course progress"};
+  bool isSelfUi = false;
+  for (const QString& kw : kSelfCues) {
+    if (combined.contains(kw)) {
+      isSelfUi = true;
+      obs.activityType = "UNKNOWN";
+      obs.isStudyRelated = false;
+      obs.reason = "DeepStudy application window ignored";
+      break;
+    }
+  }
+
   m_hasResult = true;
   m_lastResult = obs;
   if (m_metrics.aiInferenceCount == 0) m_metrics.aiInferenceCount = 1;
@@ -338,7 +355,7 @@ void CompanionMonitor::applyAiClassification(const ActivityObservation& obs) {
 
   emit classificationUpdated(obs);
 
-  const bool triggerMeme = obs.activityType == "DISTRACTION" || !obs.isStudyRelated;
+  const bool triggerMeme = !isSelfUi && (obs.activityType == "DISTRACTION" || !obs.isStudyRelated);
   if (triggerMeme) {
     const bool allowInactive = m_store ? m_store->state().settings.memeFocus.triggerOnInactive : true;
     if (obs.activityType != "INACTIVE" || allowInactive) {

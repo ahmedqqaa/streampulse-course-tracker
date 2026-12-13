@@ -391,3 +391,5 @@ void ScreenshotOcrDialog::runNativeOcr() {
 }
 
 } // namespace deepstudy
+
+#include "ScreenshotOcrDialog.moc"

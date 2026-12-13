@@ -1,5 +1,5 @@
 <RCC>
-  <qresource prefix="/">
+  <qresource prefix="/icons">
     <file>deepstudy.svg</file>
   </qresource>
 </RCC>

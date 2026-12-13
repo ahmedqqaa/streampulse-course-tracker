@@ -21,13 +21,15 @@ NativeOcrEngine& NativeOcrEngine::instance() {
 
 QString NativeOcrEngine::resolveTessdataPath() const {
   QStringList candidates = {
-      QCoreApplication::applicationDirPath() + "/tessdata",
-      QCoreApplication::applicationDirPath(),
       "/usr/share/tessdata",
       "/usr/share/tesseract-ocr/5/tessdata",
       "/usr/share/tesseract-ocr/4.00/tessdata",
       "C:/Program Files/Tesseract-OCR/tessdata",
   };
+  if (QCoreApplication::instance()) {
+    candidates.prepend(QCoreApplication::applicationDirPath());
+    candidates.prepend(QCoreApplication::applicationDirPath() + "/tessdata");
+  }
 #ifdef DEEPSTUDY_REPO_ROOT
   candidates.prepend(QString(DEEPSTUDY_REPO_ROOT));
 #endif
