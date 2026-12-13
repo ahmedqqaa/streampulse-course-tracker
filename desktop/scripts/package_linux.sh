@@ -26,12 +26,20 @@ cp "${ROOT_DIR}/README.md" "${STAGE_DIR}/README.md"
 
 # Detect Qt6 plugins directory cleanly across Void/Ubuntu/aqtinstall
 QT_PLUGINS_DIR=""
-for tool in qtpaths6 qtpaths qmake6 qmake; do
-  if command -v "${tool}" &>/dev/null; then
-    QT_PLUGINS_DIR="$("${tool}" -query QT_INSTALL_PLUGINS 2>/dev/null || "${tool}" --query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-    [[ -d "${QT_PLUGINS_DIR}" ]] && break || QT_PLUGINS_DIR=""
-  fi
-done
+if [[ -n "${QT_PLUGIN_PATH:-}" && -d "${QT_PLUGIN_PATH}" ]]; then
+  QT_PLUGINS_DIR="${QT_PLUGIN_PATH}"
+fi
+if [[ -z "${QT_PLUGINS_DIR}" && -n "${Qt6_DIR:-}" && -d "${Qt6_DIR}/../../plugins" ]]; then
+  QT_PLUGINS_DIR="$(cd "${Qt6_DIR}/../../plugins" && pwd)"
+fi
+if [[ -z "${QT_PLUGINS_DIR}" ]]; then
+  for tool in qtpaths6 qtpaths qmake6 qmake; do
+    if command -v "${tool}" &>/dev/null; then
+      QT_PLUGINS_DIR="$("${tool}" -query QT_INSTALL_PLUGINS 2>/dev/null || "${tool}" --query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+      [[ -d "${QT_PLUGINS_DIR}" ]] && break || QT_PLUGINS_DIR=""
+    fi
+  done
+fi
 if [[ -z "${QT_PLUGINS_DIR}" ]]; then
   for d in /usr/lib64/qt6/plugins /usr/lib/qt6/plugins /usr/lib/x86_64-linux-gnu/qt6/plugins; do
     if [[ -d "${d}" ]]; then

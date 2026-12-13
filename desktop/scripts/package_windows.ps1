@@ -34,7 +34,7 @@ $WinDeployQt = Get-Command windeployqt6 -ErrorAction SilentlyContinue
 if (-not $WinDeployQt) { $WinDeployQt = Get-Command windeployqt -ErrorAction SilentlyContinue }
 if (-not $WinDeployQt) { throw "windeployqt was not found on PATH." }
 
-& $WinDeployQt.Source --release --no-translations (Join-Path $StageDir "DeepStudy.exe")
+& $WinDeployQt.Source --release --compiler-runtime --no-translations (Join-Path $StageDir "DeepStudy.exe")
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
 @"
