@@ -5,6 +5,7 @@ data/
 memefocus/
 desktop/build/
 build/
+dist/
 cmake-build-*/
 desktop/resources/custom_memes/
 *.pem
