@@ -7,11 +7,7 @@ const path = require('path');
 const { USERS_DIR, LEGACY_PROGRESS_FILE, readJsonBody, sendJson } = require('./config');
 
 function normalizeUsername(username) {
-  const clean = (username || '').toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
-  if (clean === 'zerksees' || clean === 'xerxes' || clean === 'zerxes') {
-    return 'zerksess';
-  }
-  return clean;
+  return (username || '').toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
 }
 
 function getUserDataFilePath(username) {

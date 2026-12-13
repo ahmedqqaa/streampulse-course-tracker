@@ -47,9 +47,7 @@ function hashPassword(password, salt) {
 function loadAccounts() {
   try {
     if (fs.existsSync(ACCOUNTS_FILE)) {
-      const accs = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf-8'));
-      if (accs.zerksess && !accs.zerksees) accs.zerksees = { ...accs.zerksess };
-      return accs;
+      return JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf-8'));
     }
   } catch (e) {
     console.error('Error loading accounts.json:', e.message);

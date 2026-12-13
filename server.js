@@ -6,6 +6,7 @@
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
+const os = require('os');
 const { DATA_DIR, CERT_FILE, KEY_FILE, PORT, HTTPS_PORT } = require('./server/config');
 const { handleRequest } = require('./server/router');
 const { warmUpOcr } = require('./server/ocr');
@@ -28,9 +29,12 @@ if (fs.existsSync(CERT_FILE) && fs.existsSync(KEY_FILE)) {
       handleRequest
     );
     httpsServer.listen(HTTPS_PORT, '0.0.0.0', () => {
+      const lanIp = Object.values(os.networkInterfaces())
+        .flat()
+        .find((n) => n && n.family === 'IPv4' && !n.internal)?.address || '<your-lan-ip>';
       console.log(`🔒 Secure HTTPS Server Running for Screen Capture!`);
       console.log(`📡 HTTPS Local:   https://localhost:${HTTPS_PORT}`);
-      console.log(`🌐 HTTPS Network: https://192.168.1.12:${HTTPS_PORT}`);
+      console.log(`🌐 HTTPS Network: https://${lanIp}:${HTTPS_PORT}`);
       console.log(`==================================================\n`);
     });
   } catch (e) {

@@ -46,14 +46,26 @@ QString DataStore::credentialsFilePath() const {
 
 QString DataStore::resolveSharedRepoUserFile() const {
   QString user = m_state.username.trimmed().toLower();
-  if (user.isEmpty()) user = "zerksess";
+  if (user.isEmpty()) user = qEnvironmentVariable("DEEPSTUDY_USER").trimmed().toLower();
 
+  QStringList roots = {QDir::currentPath()};
 #ifdef DEEPSTUDY_REPO_ROOT
-  const QString candidate = QDir(QString(DEEPSTUDY_REPO_ROOT)).filePath(QString("data/users/%1.json").arg(user));
-  if (QFileInfo::exists(candidate)) return candidate;
+  roots.prepend(QString(DEEPSTUDY_REPO_ROOT));
 #endif
-  const QString localCandidate = QDir::current().filePath(QString("data/users/%1.json").arg(user));
-  if (QFileInfo::exists(localCandidate)) return localCandidate;
+
+  for (const QString& root : roots) {
+    const QDir usersDir(QDir(root).filePath("data/users"));
+    if (!usersDir.exists()) continue;
+    if (!user.isEmpty()) {
+      const QString candidate = usersDir.filePath(QString("%1.json").arg(user));
+      if (QFileInfo::exists(candidate)) return candidate;
+    } else {
+      const auto entries = usersDir.entryInfoList({"*.json"}, QDir::Files, QDir::Name);
+      for (const QFileInfo& fi : entries) {
+        if (!fi.isSymLink()) return fi.absoluteFilePath();
+      }
+    }
+  }
   return QString();
 }
 
@@ -95,9 +107,12 @@ void DataStore::loadLocal() {
         m_state.username = savedUser;
         m_state.displayName = savedName;
         m_state.authToken = savedToken;
-      } else if (path.endsWith("zerksess.json")) {
-        m_state.username = "zerksess";
-        m_state.displayName = "zerksess";
+      } else {
+        const QString baseUser = QFileInfo(path).completeBaseName();
+        if (!baseUser.isEmpty() && baseUser != "deepstudy_state" && baseUser != "state") {
+          m_state.username = baseUser;
+          if (m_state.displayName.isEmpty()) m_state.displayName = baseUser;
+        }
       }
     }
   } else {
