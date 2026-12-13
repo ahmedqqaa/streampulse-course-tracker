@@ -1,5 +1,5 @@
 /**
- * StreamPulse Main Entrypoint, Navigation Tabs & Event Bindings
+ * DeepStudy Main Entrypoint, Navigation Tabs & Event Bindings
  */
 
 window.switchMainTab = function (tab) {
@@ -269,7 +269,7 @@ async function initApp() {
     }
     OllamaVisionService.checkStatus().catch(() => {});
   } catch (err) {
-    console.error('StreamPulse init error:', err);
+    console.error('DeepStudy init error:', err);
   }
 }
 

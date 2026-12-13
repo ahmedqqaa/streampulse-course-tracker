@@ -1,5 +1,5 @@
 /**
- * StreamPulse Core Utilities
+ * DeepStudy Core Utilities
  * Formatting, Local Date Handling, Importers, Modals & Toast Notifications
  */
 

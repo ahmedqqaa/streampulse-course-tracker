@@ -1,0 +1,703 @@
+    <!-- ================= VIEW 2: DEDICATED AI STUDY COMPANION HUB ================= -->
+    <div id="viewStudyCompanion" class="space-y-8 hidden">
+      
+      <!-- HERO COMMAND CENTER: LIVE SCREEN MONITOR & SESSION STATUS -->
+      <section class="glass-panel rounded-2xl border border-slate-800 p-6 sm:p-7 space-y-6 relative overflow-hidden bg-gradient-to-r from-slate-900/90 via-[#0c1222]/90 to-slate-900/90">
+        
+        <!-- Top Status Bar: Stream, Model, Hardware Guard, XP Progress -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-violet-600 via-indigo-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-violet-500/25 shrink-0">
+              <i data-lucide="bot" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">AI Study Companion</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30">
+                  Ollama qwen3.5:0.8b Vision
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  100% Local • 0 Cloud Calls
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Observes your shared screen, identifies subjects & topics, verifies learning with active recall, and rewards focus.</p>
+            </div>
+          </div>
+
+          <!-- Status Indicators -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <!-- Screen Sharing Pill -->
+            <div id="hubStreamStatusBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 font-mono">
+              <span id="hubStreamStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+              <span id="hubStreamStatusText">Screen Inactive</span>
+            </div>
+
+            <!-- Ollama Model Pill -->
+            <div id="hubOllamaStatusBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 font-mono">
+              <span id="hubOllamaStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="hubOllamaStatusText">Checking Ollama...</span>
+            </div>
+
+            <!-- In-Flight Lock Badge -->
+            <div id="hubAiLockBadge" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono text-emerald-400">
+              AI Ready
+            </div>
+          </div>
+        </div>
+
+        <!-- Screen Capture Exception / Permissions / Iframe Alert Banner -->
+        <div id="hubScreenCaptureAlert" class="hidden p-4 rounded-xl bg-rose-950/70 border border-rose-500/60 text-xs text-rose-200 flex flex-col sm:flex-row items-start justify-between gap-3 animate-in fade-in">
+          <div class="flex items-start gap-3">
+            <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+            <div class="space-y-1">
+              <div id="hubScreenCaptureAlertTitle" class="font-bold text-rose-300 text-sm">Screen Capture Notice</div>
+              <div id="hubScreenCaptureAlertDetail" class="text-slate-300 text-xs leading-relaxed"></div>
+              <div id="hubScreenCaptureAlertRaw" class="text-[11px] font-mono text-rose-400/90 mt-1"></div>
+            </div>
+          </div>
+          <div id="hubScreenCaptureAlertActions" class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <button type="button" id="btnDismissCaptureAlert" onclick="document.getElementById('hubScreenCaptureAlert').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">Dismiss</button>
+            <a id="btnOpenNewWindowCapture" href="#" target="_blank" class="hidden px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              <span>Open in New Tab</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Live Metrics 5-Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Clock</span>
+            <span id="hubTotalTime" class="text-xl sm:text-2xl font-mono font-extrabold text-white">00:00:00</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
+            <span class="text-[10px] uppercase font-bold text-emerald-400 block tracking-wider">Focused Study</span>
+            <span id="hubFocusedTime" class="text-xl sm:text-2xl font-mono font-extrabold text-emerald-300">00:00:00</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
+            <span class="text-[10px] uppercase font-bold text-cyan-400 block tracking-wider">Video Lecture</span>
+            <span id="hubVideoTime" class="text-xl sm:text-2xl font-mono font-extrabold text-cyan-300">00:00:00</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
+            <span class="text-[10px] uppercase font-bold text-blue-400 block tracking-wider">Problem Solving</span>
+            <span id="hubProblemSolvingTime" class="text-xl sm:text-2xl font-mono font-extrabold text-blue-300">00:00:00</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
+            <span class="text-[10px] uppercase font-bold text-rose-400 block tracking-wider">Distraction</span>
+            <span id="hubDistractionTime" class="text-xl sm:text-2xl font-mono font-extrabold text-rose-300">00:00:00</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
+            <span class="text-[10px] uppercase font-bold text-amber-400 block tracking-wider">Study Efficiency</span>
+            <span id="hubEfficiencyScore" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300">--%</span>
+          </div>
+        </div>
+
+        <!-- Live Efficiency Ratio Bar -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs text-slate-400">
+            <span id="hubEfficiencyLabel" class="font-medium text-slate-400">Idle — Start monitoring to measure real focus</span>
+            <span class="text-[11px] text-slate-500">Formula: Focused Study Time / Total Session Time × 100</span>
+          </div>
+          <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800">
+            <div id="hubEfficiencyBar" class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Live Active Course Progress Bar -->
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="book-open" class="w-4 h-4 text-indigo-400"></i>
+                Active Course Progress:
+              </span>
+              <select id="hubTargetCourseSelect" onchange="window.handleHubCourseChange(this.value)" class="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-indigo-300 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3 text-xs font-mono flex-wrap">
+              <span id="hubLiveDetectedPagePill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">📄 Page --</span>
+              <span id="hubLivePagesReadPill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ +0 pages done</span>
+              <button type="button" onclick="window.confirmPendingPdfJump()" id="hubConfirmJumpPill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/50 hover:bg-amber-500/40 transition">Jump to p. --?</button>
+              <span id="hubCourseWatchedLabel" class="text-indigo-300 font-bold">00:00:00 Watched</span>
+              <span class="text-slate-600">/</span>
+              <span id="hubCourseTotalLabel" class="text-slate-400">10:00:00</span>
+              <span id="hubCoursePercentBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">0%</span>
+              <button type="button" onclick="window.openUpdatePagesModal()" id="btnHubSetPage" title="Manually update page or progress" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 border border-slate-700 transition">Edit Page</button>
+            </div>
+          </div>
+          <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800">
+            <div id="hubCourseProgressBar" class="h-full bg-gradient-to-r from-indigo-600 via-indigo-400 to-cyan-400 rounded-full progress-animated-stripes transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center text-[11px] text-slate-400">
+            <span id="hubCourseLiveNotice" class="text-emerald-400 font-mono text-[10px] flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Syncing with AI Study Companion • Auto-completing milestone tasks</span>
+            </span>
+            <span id="hubCourseRemainingLabel" class="text-slate-500 font-mono">--:--:-- remaining</span>
+          </div>
+        </div>
+
+        <!-- Live Primary Control Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Start / Stop Screen Sharing -->
+            <button type="button" id="btnHubStartScreen" onclick="window.handleHubStartScreenClick()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-violet-500/25 transition transform hover:scale-[1.02] active:scale-[0.98]">
+              <i id="hubStartScreenIcon" data-lucide="video" class="w-4 h-4"></i>
+              <span id="hubStartScreenText">Start Screen Sharing</span>
+            </button>
+
+            <!-- Pause / Resume Button -->
+            <button type="button" id="btnHubTogglePause" onclick="window.toggleCompanionPause()" disabled class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs font-semibold border border-slate-700 transition">
+              <i id="hubPauseIcon" data-lucide="pause" class="w-4 h-4"></i>
+              <span id="hubPauseText">Pause</span>
+            </button>
+
+            <!-- Check Screen Now -->
+            <button type="button" id="btnHubCheckNow" onclick="window.sampleCompanionNow()" disabled class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-cyan-300 text-xs font-semibold border border-slate-700 transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Check Screen Now</span>
+            </button>
+
+            <!-- Finish Session & Generate Report -->
+            <button type="button" id="btnHubFinishSession" onclick="window.finishCompanionSession()" disabled class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+              <span>Finish & Active Recall</span>
+            </button>
+          </div>
+
+          <!-- Vision Model Diagnostics Test Button -->
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnHubOpenVisionTest" onclick="window.openVisionTestModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 hover:text-white border border-indigo-500/30 text-xs font-medium transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Vision Diagnostics Test</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hardware & Optimization Quick Settings Bar -->
+        <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-300 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Sampling Interval</label>
+            <select id="hubIntervalSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+              <option value="10">10 Seconds (Fast)</option>
+              <option value="12" selected>12 Seconds (Recommended)</option>
+              <option value="15">15 Seconds (Balanced)</option>
+              <option value="20">20 Seconds (Light CPU)</option>
+              <option value="30">30 Seconds (Minimal CPU)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Downscale Resolution</label>
+            <select id="hubResolutionSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+              <option value="768">768px (Fastest / Low RAM)</option>
+              <option value="1024" selected>1024px (Recommended)</option>
+              <option value="1280">1280px (Fine Text / Code)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">32x32 Grid Change Threshold</label>
+            <select id="hubSensitivitySelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+              <option value="0.03">3% Change (Sensitive)</option>
+              <option value="0.05" selected>5% Change (Default)</option>
+              <option value="0.10">10% Change (High Activity)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col justify-center gap-1.5 pt-2 sm:pt-3">
+            <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" id="hubOptInThumbnails" class="rounded bg-slate-800 border-slate-700 text-indigo-500 w-4 h-4" />
+              <span>Save temporary thumbnails</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-rose-300 font-semibold cursor-pointer select-none">
+              <input type="checkbox" id="hubMemeFocusQuickToggle" checked class="rounded bg-slate-800 border-rose-500 text-rose-500 w-4 h-4" />
+              <span>🎭 MemeFocus Auto-Memes on Distraction</span>
+            </label>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- REAL-TIME LIVE VISUAL OBSERVATION CARD -->
+      <section id="hubLiveObservationCard" class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+        
+        <!-- Distraction Warning Alert Banner (Visible when distraction detected) -->
+        <div id="hubDistractionAlert" class="hidden p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/50 text-xs text-rose-200 flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+          <div>
+            <strong class="font-bold text-rose-300">Distraction Detected!</strong>
+            <span id="hubDistractionAlertText" class="text-slate-300 ml-1.5">Your screen shows non-study content. Refocus on your study material to maintain your focus streak!</span>
+          </div>
+        </div>
+
+        <!-- Observation Header & Tags -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-xs uppercase font-bold text-slate-400 tracking-wider">Current Activity:</span>
+            <span id="hubActivityBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              AWAITING SESSION START
+            </span>
+            <span id="hubEngagementPill" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">ENGAGEMENT: --</span>
+            <span id="hubConfidencePill" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-cyan-300">CONFIDENCE: --%</span>
+          </div>
+
+          <!-- Subject & Topic with Correction Button -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Topic:</span>
+            <span id="hubSubjectTag" class="px-2.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 font-mono text-xs border border-indigo-500/30 font-semibold">General Study</span>
+            <span id="hubTopicTag" class="px-2.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 font-mono text-xs border border-cyan-500/30 font-semibold">Ready</span>
+            <button id="btnCorrectCurrentActivity" onclick="window.openCorrectActivityModal(null)" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Correct AI Classification">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Concrete Visual Evidence & Reason (Generated by Qwen3.5 0.8B Vision) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 p-3.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
+              <i data-lucide="eye" class="w-4 h-4 text-violet-400"></i>
+              <span>Direct Visual Evidence (Qwen3.5 0.8B):</span>
+            </div>
+            <div id="hubEvidenceBox" class="text-slate-300 italic min-h-[48px]">
+              Start screen sharing to let Qwen3.5 0.8B visually observe your slides, textbooks, diagrams, equations, or lecture video.
+            </div>
+          </div>
+
+          <!-- Stream Preview Canvas -->
+          <div class="lg:col-span-4 relative rounded-xl overflow-hidden border border-slate-800 bg-black/60 min-h-[100px] flex items-center justify-center">
+            <canvas id="hubPreviewCanvas" class="w-full max-h-36 object-contain"></canvas>
+            <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 text-[10px] text-slate-300 flex items-center gap-1 font-mono">
+              <span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse"></span>
+              <span>Screen Stream</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- COMPANION SUB-TABS NAVIGATION -->
+      <div class="border-b border-slate-800 flex items-center gap-2 overflow-x-auto pb-1 text-xs sm:text-sm font-semibold">
+        <button id="subTabBtnTimeline" onclick="window.switchCompanionSubTab('timeline')" class="px-4 py-2 rounded-xl transition bg-indigo-600 text-white flex items-center gap-2 shrink-0">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>Activity Timeline & Sessions</span>
+        </button>
+        <button id="subTabBtnRecall" onclick="window.switchCompanionSubTab('recall')" class="px-4 py-2 rounded-xl transition text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center gap-2 shrink-0">
+          <i data-lucide="brain" class="w-4 h-4 text-cyan-400"></i>
+          <span>Active Recall & Verification</span>
+        </button>
+        <button id="subTabBtnAnalytics" onclick="window.switchCompanionSubTab('analytics')" class="px-4 py-2 rounded-xl transition text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center gap-2 shrink-0">
+          <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-400"></i>
+          <span>Study Analytics</span>
+        </button>
+        <button id="subTabBtnCoach" onclick="window.switchCompanionSubTab('coach')" class="px-4 py-2 rounded-xl transition text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center gap-2 shrink-0">
+          <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i>
+          <span>AI Study Coach</span>
+        </button>
+        <button id="subTabBtnRewards" onclick="window.switchCompanionSubTab('rewards')" class="px-4 py-2 rounded-xl transition text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center gap-2 shrink-0">
+          <i data-lucide="gift" class="w-4 h-4 text-emerald-400"></i>
+          <span>Gamification & Reward Shop</span>
+        </button>
+      </div>
+
+      <!-- SUB-PANEL 1: ACTIVITY TIMELINE & SESSION ARCHIVE -->
+      <section id="panelCompanionTimeline" class="space-y-6">
+        
+        <!-- Current Session Live Timeline -->
+        <div class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                <i data-lucide="list" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Live Observation Timeline</h3>
+                <h2 class="text-lg font-bold text-white">Current Session Activities</h2>
+              </div>
+            </div>
+            <span class="text-xs text-slate-400">Click "Correct" to adjust any classification</span>
+          </div>
+
+          <div id="companionLiveTimelineList" class="space-y-2.5 divide-y divide-slate-800/60">
+            <div class="text-xs text-slate-500 italic py-4 text-center">
+              No activities recorded yet. Start screen sharing to begin tracking your study timeline!
+            </div>
+          </div>
+        </div>
+
+        <!-- Past Completed Sessions Archive -->
+        <div class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400">
+                <i data-lucide="archive" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Session History</h3>
+                <h2 class="text-lg font-bold text-white">Past AI Study Companion Sessions</h2>
+              </div>
+            </div>
+            <span id="companionPastSessionCount" class="text-xs text-slate-400 font-mono">0 sessions recorded</span>
+          </div>
+
+          <div id="companionPastSessionsList" class="space-y-3">
+            <div class="text-xs text-slate-500 italic py-4 text-center">
+              Your completed study sessions will appear here with full activity breakdown, focus efficiency, and verified topics.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SUB-PANEL 2: LEARNING VERIFICATION & ACTIVE RECALL HUB -->
+      <section id="panelCompanionRecall" class="space-y-6 hidden">
+        
+        <!-- Active Recall Concept Card -->
+        <div class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 bg-gradient-to-r from-indigo-950/40 via-slate-900 to-cyan-950/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                <i data-lucide="check-check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Actual Learning Verification</h3>
+                <h2 class="text-lg font-bold text-white">Active Recall & Topic Mastery</h2>
+              </div>
+            </div>
+            <button id="btnTriggerNewQuiz" onclick="window.generateRecallQuizForRecentTopics()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Generate Recall Quiz</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-300">
+            Viewing a screen or lecture does not guarantee learning. The AI generates 3–5 targeted questions on topics detected during your study (e.g. definitions, comparisons, applications). Type your answers and Qwen3.5 0.8B will evaluate your understanding, upgrade topic mastery to <strong class="text-emerald-400 font-mono">RECALL_VERIFIED</strong>, and award XP!
+          </p>
+        </div>
+
+        <!-- Quiz Container (Hidden when no active quiz, visible when quiz is active) -->
+        <div id="companionQuizCard" class="hidden glass-panel rounded-2xl border border-indigo-500/40 p-5 sm:p-6 space-y-5 animate-in fade-in duration-200">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <span class="text-xs uppercase font-bold text-cyan-400 tracking-wider">Active Recall Test</span>
+              <h3 id="quizTitleText" class="text-lg font-extrabold text-white">Verify Topic Understanding</h3>
+            </div>
+            <span id="quizStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-indigo-500/20 text-indigo-300">
+              3 Questions
+            </span>
+          </div>
+
+          <!-- Questions List Container -->
+          <div id="quizQuestionsContainer" class="space-y-4">
+            <!-- Populated via JS -->
+          </div>
+
+          <!-- Submit Answers Button -->
+          <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+            <span class="text-xs text-slate-400">Answers are evaluated locally by Ollama qwen3.5:0.8b</span>
+            <button id="btnSubmitRecallAnswers" onclick="window.submitRecallQuizAnswers()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Submit for AI Evaluation</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Topics Knowledge Matrix -->
+        <div class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Discovered Subjects & Topics</h3>
+              <h2 class="text-lg font-bold text-white">Knowledge Mastery Matrix</h2>
+            </div>
+
+            <!-- Filter Tabs for Topic Mastery States -->
+            <div class="flex flex-wrap items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
+              <button onclick="window.filterTopicMatrix('ALL')" class="topic-filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium" data-filter="ALL">All</button>
+              <button onclick="window.filterTopicMatrix('DISCOVERED')" class="topic-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white" data-filter="DISCOVERED">Discovered</button>
+              <button onclick="window.filterTopicMatrix('STUDIED')" class="topic-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white" data-filter="STUDIED">Studied</button>
+              <button onclick="window.filterTopicMatrix('PRACTICED')" class="topic-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white" data-filter="PRACTICED">Practiced</button>
+              <button onclick="window.filterTopicMatrix('RECALL_VERIFIED')" class="topic-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white text-emerald-400" data-filter="RECALL_VERIFIED">Verified (Mastered)</button>
+              <button onclick="window.filterTopicMatrix('NEEDS_REVISION')" class="topic-filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white text-rose-400" data-filter="NEEDS_REVISION">Needs Revision</button>
+            </div>
+          </div>
+
+          <!-- Topics Grid -->
+          <div id="companionTopicsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+            <div class="text-xs text-slate-500 italic py-6 text-center col-span-full">
+              Topics observed during your study sessions will be dynamically mapped here.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SUB-PANEL 3: ADVANCED STUDY ANALYTICS -->
+      <section id="panelCompanionAnalytics" class="space-y-6 hidden">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Active vs Passive Study Chart / Breakdown -->
+          <div class="lg:col-span-6 glass-panel rounded-2xl border border-slate-800 p-5 space-y-4">
+            <div class="flex items-center gap-2">
+              <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                <i data-lucide="pie-chart" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Study Mode Analysis</h3>
+                <h2 class="text-base font-bold text-white">Active vs. Passive Study</h2>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-emerald-400 font-semibold">Active Study (Reading, Notes, Problem Solving)</span>
+                  <span id="analyticsActiveStudyVal" class="font-mono text-white">0h 00m (0%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="analyticsActiveBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-cyan-400 font-semibold">Passive Learning (Educational Video Lectures)</span>
+                  <span id="analyticsPassiveStudyVal" class="font-mono text-white">0h 00m (0%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="analyticsPassiveBar" class="h-full bg-gradient-to-r from-cyan-500 to-indigo-400 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-rose-400 font-semibold">Distraction & Paused Inactivity</span>
+                  <span id="analyticsDistractionVal" class="font-mono text-white">0h 00m (0%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="analyticsDistractionBar" class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Focus Consistency & Distraction Metrics -->
+          <div class="lg:col-span-6 glass-panel rounded-2xl border border-slate-800 p-5 space-y-4">
+            <div class="flex items-center gap-2">
+              <div class="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Focus Metrics</h3>
+                <h2 class="text-base font-bold text-white">Consistency & Distraction Insights</h2>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2">
+              <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Average Uninterrupted Focus</span>
+                <span id="analyticsAvgFocusBlock" class="text-xl font-bold font-mono text-indigo-300">--</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Total Interruptions</span>
+                <span id="analyticsTotalInterruptions" class="text-xl font-bold font-mono text-amber-300">0</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Weekly Study Total</span>
+                <span id="analyticsWeeklyTotal" class="text-xl font-bold font-mono text-emerald-300">0h 00m</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Overall Focus %</span>
+                <span id="analyticsLifetimeFocusScore" class="text-xl font-bold font-mono text-cyan-300">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Most Studied Subjects & Topics Breakdown -->
+        <div class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="book" class="w-4 h-4 text-cyan-400"></i>
+            <span>Most Studied Subjects & Knowledge Focus</span>
+          </h3>
+          <div id="analyticsSubjectsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SUB-PANEL 4: AI STUDY COACH -->
+      <section id="panelCompanionCoach" class="space-y-6 hidden">
+        <div class="glass-panel rounded-2xl border border-slate-800 p-6 sm:p-7 space-y-5 bg-gradient-to-r from-slate-900/90 via-[#0e1628]/90 to-indigo-950/30">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Personal AI Study Coach</h3>
+                <h2 class="text-lg font-bold text-white">Observations & Next Recommended Actions</h2>
+              </div>
+            </div>
+            <button onclick="window.refreshCoachInsights()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-medium border border-slate-700 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Refresh Coach Advice</span>
+            </button>
+          </div>
+
+          <!-- Coach Cards Container -->
+          <div id="companionCoachInsightsList" class="space-y-4">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-PANEL 5: GAMIFICATION & REAL-WORLD REWARD SHOP -->
+      <section id="panelCompanionRewards" class="space-y-6 hidden">
+        
+        <!-- Gamification Overview & XP Progress -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Level & XP Card -->
+          <div class="lg:col-span-5 glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4 bg-gradient-to-tr from-slate-900 to-indigo-950/40">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs uppercase font-bold text-slate-400 tracking-wider">Student Level</span>
+                <h3 id="gamifyLevelTitle" class="text-2xl font-black text-white">Level 1: Novice Scholar</h3>
+              </div>
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex flex-col items-center justify-center text-white font-mono shadow-lg shadow-amber-500/20">
+                <span id="gamifyLevelNumber" class="text-xl font-extrabold leading-none">1</span>
+                <span class="text-[9px] uppercase font-bold text-amber-200">LVL</span>
+              </div>
+            </div>
+
+            <!-- XP Progress to Next Level -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-mono">
+                <span id="gamifyCurrentXpLabel" class="text-amber-300 font-bold">0 XP</span>
+                <span id="gamifyNextLevelLabel" class="text-slate-400">Next Level: 100 XP</span>
+              </div>
+              <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-700/60">
+                <div id="gamifyLevelProgressBar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-indigo-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Daily XP Cap Indicator -->
+            <div class="p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+              <span>Today's Earned XP (Cap 500 XP):</span>
+              <span id="gamifyDailyXpText" class="font-mono text-cyan-300 font-bold">0 / 500 XP</span>
+            </div>
+          </div>
+
+          <!-- Weekly Challenges -->
+          <div class="lg:col-span-7 glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs uppercase tracking-wider font-bold text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="target" class="w-4 h-4 text-cyan-400"></i>
+                <span>Weekly Study Challenges</span>
+              </h3>
+              <span class="text-[11px] text-slate-500">Reset every Monday</span>
+            </div>
+
+            <div id="companionChallengesList" class="space-y-2">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges & Achievements Grid -->
+        <div class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                <i data-lucide="award" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Milestone Badges</h3>
+                <h2 class="text-lg font-bold text-white">Achievements & Mastery Medals</h2>
+              </div>
+            </div>
+            <span id="companionBadgesUnlockedCount" class="text-xs text-amber-300 font-mono font-bold">0 Unlocked</span>
+          </div>
+
+          <div id="companionBadgesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- CUSTOMIZABLE REAL-WORLD REWARD SHOP -->
+        <div class="glass-panel rounded-2xl border border-emerald-500/30 p-5 sm:p-6 space-y-5 bg-gradient-to-r from-slate-900/90 via-[#0a171d]/90 to-slate-900/90">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-lg font-extrabold text-white">Real-World Reward Shop</h3>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    Fully Customizable
+                  </span>
+                </div>
+                <p class="text-xs text-slate-400">Redeem your hard-earned study XP for self-created breaks, treats, or gaming time.</p>
+              </div>
+            </div>
+
+            <!-- Spendable XP Balance & Add Reward Button -->
+            <div class="flex items-center gap-3">
+              <div class="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 font-mono">
+                <i data-lucide="zap" class="w-4 h-4 text-amber-400 fill-amber-400"></i>
+                <span class="text-xs text-slate-300">Balance:</span>
+                <span id="shopBalanceXpText" class="text-sm font-extrabold text-amber-300">0 XP</span>
+              </div>
+
+              <button onclick="window.openAddRewardModal(null)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Reward</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Rewards Grid -->
+          <div id="companionRewardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Populated via JS -->
+          </div>
+
+          <!-- Redemption History Log -->
+          <div class="pt-4 border-t border-slate-800 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Recent Reward Redemptions:</span>
+            </h4>
+            <div id="companionRedemptionsList" class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 space-y-1.5">
+              <span class="italic text-slate-500">No rewards redeemed yet. Earn XP through focused study and active recall!</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- PRIVACY & DATA MANAGEMENT BAR -->
+      <section class="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span><strong>100% Local Privacy:</strong> Screen captures stay in volatile memory and are never saved permanently.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.exportStudyCompanionData()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Export Companion JSON</span>
+          </button>
+          <button onclick="window.clearStudyCompanionHistory()" class="px-3 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/40 text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Clear History</span>
+          </button>
+        </div>
+      </section>
+
+    </div> <!-- END VIEW 2: DEDICATED AI STUDY COMPANION HUB -->

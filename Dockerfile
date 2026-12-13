@@ -4,6 +4,8 @@ WORKDIR /app
 
 # Copy application files
 COPY package.json server.js index.html styles.css tesseract.min.js ./
+COPY server/ ./server/
+COPY views/ ./views/
 COPY js/ ./js/
 COPY memefocus/sample-brainrot-clips/ ./memefocus/sample-brainrot-clips/
 COPY data/ ./data/

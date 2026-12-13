@@ -1,5 +1,5 @@
 /**
- * StreamPulse Multi-User Authentication & Account Session Manager
+ * DeepStudy Multi-User Authentication & Account Session Manager
  */
 
 function updateUserAuthUI() {
@@ -121,7 +121,7 @@ window.switchAuthTab = function (tab) {
     tabLogin?.classList.remove('text-slate-400');
     tabRegister?.classList.remove('bg-indigo-600', 'text-white');
     tabRegister?.classList.add('text-slate-400');
-    if (title) title.textContent = 'Sign In to StreamPulse';
+    if (title) title.textContent = 'Sign In to DeepStudy';
     setTimeout(() => document.getElementById('authLoginUsername')?.focus(), 50);
   } else {
     formSignIn?.classList.add('hidden');

@@ -1,5 +1,5 @@
 /**
- * StreamPulse Unified UI Rendering Engine
+ * DeepStudy Unified UI Rendering Engine
  * Renders Navbar, Daily Stats, Study Material Hero, Checklists, Notes, Recent Activity & Chart
  */
 

@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/">
+    <file>deepstudy.svg</file>
+  </qresource>
+</RCC>

@@ -1,0 +1,279 @@
+    <!-- VIEW 1: COURSE ROADMAP & PROGRESS SCANNER (Original Feature View) -->
+    <div id="viewRoadmap" class="space-y-8">
+
+    <!-- ========== SECTION 1: DAILY STUDY ANALYTICS ========== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      
+      <!-- Card A: Today's Study Hours -->
+      <div class="lg:col-span-4 glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Daily Study Time</h3>
+                <h2 class="text-lg font-bold text-white">Today's Progress</h2>
+              </div>
+            </div>
+            <span id="goalPercentBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              0% Goal
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-3 my-2">
+            <span id="todayHoursLarge" class="text-4xl sm:text-5xl font-extrabold font-mono text-white tracking-tight">0h 00m</span>
+            <span class="text-slate-400 text-sm font-medium">spent today</span>
+          </div>
+
+          <!-- Progress Ring / Bar towards Daily Goal -->
+          <div class="mt-4 space-y-1.5">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span id="todayVsGoalLabel">Target: 2.5 hours / day</span>
+              <span id="todayRemainingLabel" class="font-mono text-indigo-300">2h 30m remaining</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800/90 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
+              <div id="todayProgressBar" class="h-full bg-gradient-to-r from-indigo-500 via-indigo-400 to-cyan-400 rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Action Footer -->
+        <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span id="todaySessionCount">0 study sessions recorded</span>
+          </div>
+          <button onclick="document.getElementById('btnOpenScreenshot').click()" class="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 transition">
+            <span>Scan new</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card B: 7-Day Interactive Activity Chart -->
+      <div class="lg:col-span-8 glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <div class="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+              <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Weekly Breakdown</h3>
+              <h2 class="text-lg font-bold text-white">Daily Study Hours (Last 7 Days)</h2>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-400">Daily Average:</span>
+            <span id="dailyAvgText" class="ml-1 text-sm font-bold text-cyan-300 font-mono">0.0h</span>
+          </div>
+        </div>
+
+        <!-- Chart Container -->
+        <div class="relative h-44 w-full mt-2">
+          <canvas id="dailyHoursChart"></canvas>
+        </div>
+
+        <!-- Chart Footer Stats -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center text-xs">
+          <div>
+            <span class="text-slate-400 block text-[11px]">Best Day</span>
+            <span id="bestDayText" class="font-bold text-white font-mono">-</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block text-[11px]">This Week Total</span>
+            <span id="weekTotalText" class="font-bold text-indigo-300 font-mono">0.0 hrs</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block text-[11px]">Streak</span>
+            <span id="streakFooterText" class="font-bold text-amber-400 font-mono">🔥 0 Days</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========== SECTION 2: ACTIVE COURSE & 10+ HOUR CHAPTER ROADMAP ========== -->
+    <section class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+      
+      <!-- Course Header Hero Banner -->
+      <div class="p-6 sm:p-7 border-b border-slate-800 bg-gradient-to-r from-slate-900/90 via-[#0e1628]/90 to-slate-900/90 relative">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          
+          <!-- Left: Title, Tags & Duration -->
+          <div class="space-y-3 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="courseTypeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 flex items-center gap-1.5">
+                <i id="courseTypeBadgeIcon" data-lucide="youtube" class="w-3.5 h-3.5"></i>
+                <span id="courseTypeBadgeText">YouTube Course</span>
+              </span>
+              <span id="courseDurationBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                10+ Hours Mega Course
+              </span>
+              <span id="courseTasksCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                0 Tasks
+              </span>
+              <span id="courseAccountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span id="courseAccountName">Guest Account</span>
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <h1 id="courseTitleHeader" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Loading Course...
+              </h1>
+              <button id="btnEditCourse" onclick="window.openCourseForm(state.activeCourseId)" title="Edit Study Material" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                <i data-lucide="edit-3" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-sm text-slate-300">
+              <div class="flex items-center gap-2">
+                <span id="courseLabelCurrent" class="text-slate-400 text-xs">Current Progress:</span>
+                <span id="courseWatchedTime" class="font-bold text-white font-mono text-base">00:00:00</span>
+              </div>
+              <div class="text-slate-600">•</div>
+              <div class="flex items-center gap-2">
+                <span id="courseLabelTotal" class="text-slate-400 text-xs">Total Duration:</span>
+                <span id="courseTotalTime" class="font-bold text-indigo-300 font-mono text-base">00:00:00</span>
+              </div>
+              <div class="text-slate-600">•</div>
+              <div class="flex items-center gap-2">
+                <span id="courseLabelRemaining" class="text-slate-400 text-xs">Remaining:</span>
+                <span id="courseRemainingTime" class="font-bold text-cyan-300 font-mono text-base">00:00:00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Progress Circular/Card & Quick CTA -->
+          <div class="flex sm:flex-col items-center sm:items-end justify-between gap-4 border-t sm:border-t-0 pt-4 sm:pt-0 border-slate-800">
+            <div class="text-left sm:text-right">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-400">Total Progress</div>
+              <div id="coursePercentLarge" class="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 font-mono">
+                0%
+              </div>
+              <div id="courseEtaText" class="text-xs text-slate-400 mt-0.5">
+                Start studying to track progress!
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button id="btnHeroUpdatePages" onclick="window.openUpdatePagesModal()" class="hidden flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg transition">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                <span>Update Pages (+)</span>
+              </button>
+              <button id="btnHeroOpenPdfReader" onclick="window.openCourseInPdfReader()" class="hidden flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 hover:text-white border border-emerald-500/30 font-semibold text-xs sm:text-sm transition">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>Open PDF Reader</span>
+              </button>
+              <button id="btnHeroQuickLog" onclick="window.openQuickLogModal()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-200 hover:text-white border border-emerald-500/30 font-semibold text-xs sm:text-sm transition">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+                <span>Log Session</span>
+              </button>
+              <button onclick="window.openAiMonitorModal()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 hover:text-white border border-violet-500/30 font-semibold text-xs sm:text-sm transition">
+                <i data-lucide="video" class="w-4 h-4 text-cyan-400"></i>
+                <span>Live AI Monitor</span>
+              </button>
+              <button id="btnHeroScreenshot" onclick="window.openScreenshotModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition transform hover:scale-105 active:scale-95">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Update via Screenshot</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Big Visual Animated Progress Bar -->
+        <div class="mt-6 space-y-2">
+          <div class="w-full h-4 bg-slate-950/80 rounded-full overflow-hidden p-0.5 border border-slate-700/60 shadow-inner">
+            <div id="courseProgressBar" class="h-full bg-gradient-to-r from-indigo-600 via-indigo-400 to-cyan-400 rounded-full progress-animated-stripes transition-all duration-700" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-xs text-slate-400 font-mono">
+            <span id="courseBarStartLabel">00:00:00 (Start)</span>
+            <span id="courseBarCurrentLabel" class="text-indigo-300 font-bold">00:00:00 Watched</span>
+            <span id="courseBarTotalLabel">10:00:00 (Finish)</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Tasks / Chapters Subheader & Controls -->
+      <div class="p-4 sm:p-5 border-b border-slate-800 bg-[#090d18] flex flex-wrap items-center justify-between gap-4">
+        
+        <!-- Filter Tabs -->
+        <div class="flex items-center gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800 text-xs font-medium">
+          <button id="tabAllTasks" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">
+            All Tasks (<span id="countAllTasks">0</span>)
+          </button>
+          <button id="tabIncompleteTasks" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+            Incomplete (<span id="countIncompleteTasks">0</span>)
+          </button>
+          <button id="tabCompletedTasks" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+            Completed (<span id="countCompletedTasks">0</span>)
+          </button>
+        </div>
+
+        <!-- Action Buttons for Chapters/Tasks -->
+        <div class="flex items-center gap-2">
+          <button id="btnOpenPasteChapters" onclick="window.openPasteChaptersModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/30 text-xs font-semibold shadow-sm transition">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span id="btnOpenPasteChaptersText">Import YouTube Chapters</span>
+          </button>
+
+          <button id="btnOpenAddTask" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 text-slate-300 hover:text-white border border-slate-700/60 text-xs font-medium transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add Single Task</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Tasks / Chapters List Container -->
+      <div id="tasksListContainer" class="p-4 sm:p-6 divide-y divide-slate-800/60 space-y-2">
+        <!-- Rendered dynamically via JS -->
+      </div>
+
+      <!-- Course / Study Material Notes Scratchpad -->
+      <div class="p-5 sm:p-6 border-t border-slate-800 bg-[#090d18]/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="pen-tool" class="w-4 h-4 text-cyan-400"></i>
+            <h3 class="text-xs uppercase tracking-wider font-bold text-slate-300">Study Notes &amp; Key Takeaways</h3>
+          </div>
+          <button id="btnSaveCourseNotes" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>Save Notes</span>
+          </button>
+        </div>
+        <textarea id="courseNotesTextarea" rows="3" placeholder="Jot down formulas, PDF page summaries, key takeaways, or open questions for this study material..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 text-xs sm:text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+      </div>
+
+    </section>
+
+    <!-- ========== SECTION 3: RECENT SCREENSHOT UPLOADS & STUDY ACTIVITY LOG ========== -->
+    <section class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400">
+            <i data-lucide="history" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Activity Log</h3>
+            <h2 class="text-lg font-bold text-white">Recent Screenshot Updates & Sessions</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs text-slate-400 hidden sm:inline">Chronological history</span>
+        </div>
+      </div>
+
+      <div id="recentActivityList" class="space-y-3">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+    </div> <!-- END VIEW 1: COURSE ROADMAP -->

@@ -1,7 +1,7 @@
 {
-  "name": "streampulse-course-tracker",
-  "version": "1.0.0",
-  "description": "Visual Study Progress Tracker for 10+ Hour YouTube Courses with Screenshot Progress Delta Scanner",
+  "name": "deepstudy",
+  "version": "2.0.0",
+  "description": "DeepStudy — Offline-First AI Study Tracker, PDF Dwell Monitor, MemeFocus & Desktop/Web App",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

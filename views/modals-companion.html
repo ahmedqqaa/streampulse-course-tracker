@@ -1,0 +1,840 @@
+  <!-- ================= MODAL 6: USER ACCOUNTS & AUTH ================= -->
+  <div id="modalAuth" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0b101f] border border-slate-700/80 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="window.closeAuthModal()" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Header -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 id="authModalTitle" class="text-lg font-bold text-white">Sign In to DeepStudy</h3>
+          <p class="text-xs text-slate-400">Keep your progress isolated, private & auto-saved to disk.</p>
+        </div>
+      </div>
+
+      <!-- Auth Tabs Switcher -->
+      <div class="flex rounded-xl bg-slate-900/90 p-1 border border-slate-800">
+        <button id="authTabLogin" type="button" onclick="window.switchAuthTab('login')" class="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 shadow-sm transition">
+          Sign In
+        </button>
+        <button id="authTabRegister" type="button" onclick="window.switchAuthTab('register')" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
+          Create Account
+        </button>
+      </div>
+
+      <!-- TAB 1: SIGN IN FORM -->
+      <form id="formSignIn" onsubmit="event.preventDefault(); window.submitSignIn();" class="space-y-4">
+        <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-rose-400"></i>
+          <span id="loginErrorText">Invalid username or password</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Username</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="authLoginUsername" required autocomplete="username" placeholder="e.g. ahmed" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </span>
+            <input type="password" id="authLoginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmitLogin" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span id="btnSubmitLoginText">Sign In & Load Progress</span>
+        </button>
+      </form>
+
+      <!-- TAB 2: REGISTER FORM -->
+      <form id="formRegister" onsubmit="event.preventDefault(); window.submitRegister();" class="hidden space-y-3.5">
+        <div id="regErrorMsg" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-rose-400"></i>
+          <span id="regErrorText">Error message</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Your Name / Display Name</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="smile" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="authRegDisplayName" required placeholder="e.g. Ahmed" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Username (Login ID)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="at-sign" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="authRegUsername" required autocomplete="username" placeholder="e.g. ahmed" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <span class="text-[10px] text-slate-500">Letters and numbers, minimum 3 characters</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </span>
+            <input type="password" id="authRegPassword" required autocomplete="new-password" placeholder="At least 4 characters" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Confirm Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+            </span>
+            <input type="password" id="authRegConfirmPassword" required autocomplete="new-password" placeholder="Re-enter password" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmitRegister" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span id="btnSubmitRegisterText">Create Clean Account (Starts at 0%)</span>
+        </button>
+      </form>
+
+      <!-- Trust & Storage Info Banner -->
+      <div class="pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-start gap-2 bg-slate-900/40 p-2.5 rounded-xl">
+        <i data-lucide="hard-drive" class="w-4 h-4 shrink-0 text-cyan-400 mt-0.5"></i>
+        <span><strong>100% Isolated & Safe:</strong> Your courses, screenshots, and study hours are saved directly into your personal file on disk (<code class="text-indigo-300 font-mono text-[10px]">data/users/&lt;user&gt;.json</code>).</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 7: AI LIVE SCREEN STUDY COMPANION & EFFICIENCY ANALYZER (Ollama qwen3.5:0.8b) ================= -->
+  <div id="modalAiMonitor" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0b101f] border border-slate-700/80 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
+      
+      <!-- Close Button -->
+      <button onclick="window.closeAiMonitorModal()" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Hidden Elements for Screen Stream -->
+      <video id="aiMonitorVideo" autoplay muted playsinline class="hidden"></video>
+      <canvas id="aiMonitorCanvas" class="hidden"></canvas>
+
+      <!-- Modal Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-violet-600 via-indigo-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-violet-500/25 shrink-0">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-lg font-bold text-white">Local AI Study Companion</h3>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30 font-mono">
+                qwen3.5:0.8b (Local Vision)
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">100% local visual screen activity classifier, distraction detector & study companion.</p>
+          </div>
+        </div>
+
+        <!-- Ollama Connection Status Badge -->
+        <div id="ollamaStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono shrink-0">
+          <span id="ollamaStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="ollamaStatusText" class="text-slate-300">Checking Ollama...</span>
+        </div>
+      </div>
+
+      <!-- REMOTE / LAN HOSTING ORIGIN NOTICE (Shown only if not localhost) -->
+      <div id="aiRemoteNotice" class="hidden p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs text-indigo-200 space-y-1">
+        <div class="flex items-center gap-2 font-bold text-cyan-300">
+          <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+          <span>Local Ollama Privacy & Cross-Origin Notice</span>
+        </div>
+        <p class="text-[11px] text-slate-300">
+          AI vision runs strictly on your machine at <code class="text-indigo-300 font-mono">http://127.0.0.1:11434</code>. If you are accessing this site from another machine, your local browser connects to your machine's Ollama instance. To permit access, launch Ollama with:
+        </p>
+        <code class="block p-1.5 rounded bg-black/60 text-[10px] font-mono text-cyan-300 selection:bg-cyan-800">
+          OLLAMA_ORIGINS="http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:5500" ollama serve
+        </code>
+      </div>
+
+      <!-- VIEW 1: PRE-SESSION SETUP VIEW -->
+      <div id="aiMonitorSetupView" class="space-y-5">
+        <!-- Feature Highlights Card -->
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
+          <div class="font-bold text-white flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+            <span>How Local AI Study Monitoring Works:</span>
+          </div>
+          <ul class="space-y-1.5 text-slate-400 pl-6 list-disc">
+            <li>Select your <strong>study window</strong> (e.g. YouTube, VLC, VS Code, or PDF textbook) when prompted.</li>
+            <li><strong>Optimized for 4-Core CPU / 8GB RAM:</strong> Uses a 32x32 change detection grid to skip inferences when static, and queues max 1 active AI request at a time.</li>
+            <li><strong>Classifies Visual Activity:</strong> Categorizes Focused Study, Educational Video, Note Taking, Problem Solving, Distractions, or Breaks.</li>
+            <li><strong>Zero Cloud APIs:</strong> 100% private and offline on your machine via Ollama (<code class="text-violet-300 font-mono text-[10px]">qwen3.5:0.8b</code>). No images leave your computer.</li>
+          </ul>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Target Course Selection -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Track For Course</label>
+            <select id="aiMonitorCourseSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+
+          <!-- Sample Frequency (Adaptive Sampling) -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Sampling Interval</label>
+            <select id="aiMonitorIntervalSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="10">Every 10 Seconds (Responsive)</option>
+              <option value="12" selected>Every 12 Seconds (Recommended Default)</option>
+              <option value="15">Every 15 Seconds (Balanced)</option>
+              <option value="20">Every 20 Seconds (Light CPU)</option>
+              <option value="30">Every 30 Seconds (Minimal CPU)</option>
+            </select>
+          </div>
+
+          <!-- Frame Downscale Resolution -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Max Image Resolution</label>
+            <select id="aiMonitorResolutionSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="768">768px (Fastest Inference / Low RAM)</option>
+              <option value="1024" selected>1024px (Recommended Balanced)</option>
+              <option value="1280">1280px (High Detail / Small Code Text)</option>
+            </select>
+          </div>
+
+          <!-- Change Detection Threshold -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Change Detection Threshold</label>
+            <select id="aiMonitorSensitivitySelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="0.03">3% Pixel Change (Sensitive)</option>
+              <option value="0.05" selected>5% Pixel Change (Recommended)</option>
+              <option value="0.10">10% Pixel Change (High Activity Only)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Privacy & Opt-in settings -->
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-300">
+            <input type="checkbox" id="aiOptInThumbnails" class="rounded bg-slate-800 border-slate-700 text-indigo-500 focus:ring-indigo-500/30 w-4 h-4" />
+            <span>Opt-in: Keep small thumbnail snapshots in memory for session review</span>
+          </label>
+          <p class="text-[11px] text-slate-500 pl-6">
+            Default is disabled. When disabled, screen frames are strictly evaluated in-memory and immediately discarded. Never saved permanently to disk.
+          </p>
+        </div>
+
+        <!-- Big Launch Button -->
+        <button id="btnStartAiCapture" onclick="window.startAiScreenSession()" class="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-bold text-sm shadow-xl shadow-violet-500/25 transition transform hover:scale-[1.01] active:scale-[0.99]">
+          <i data-lucide="video" class="w-5 h-5"></i>
+          <span>Start Screen Sharing & AI Companion</span>
+        </button>
+      </div>
+
+      <!-- VIEW 2: ACTIVE SESSION VIEW (SHOWN WHILE CAPTURING SCREEN) -->
+      <div id="aiMonitorActiveView" class="hidden space-y-4">
+        
+        <!-- Live Status Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-900/90 border border-slate-800 gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="aiLivePulseDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+            <span id="aiLiveStatusText" class="text-xs font-bold text-emerald-300">Ready to Analyze Screen</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="aiLiveLockBadge" class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+              Ollama Idle
+            </span>
+            <span class="text-[11px] text-slate-400 font-mono" id="aiLiveSampleCount">0 checks</span>
+          </div>
+        </div>
+
+        <!-- Distraction Alert Banner (Hidden by default) -->
+        <div id="aiDistractionAlert" class="hidden p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2.5 animate-bounce">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+          <div>
+            <strong class="font-bold text-rose-300">Distraction Detected!</strong>
+            <span id="aiDistractionAlertText" class="text-slate-300 ml-1">Your screen shows non-study content. Refocus on your course to protect your daily goal.</span>
+          </div>
+        </div>
+
+        <!-- Real-Time AI Visual Classifier Card -->
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs uppercase font-bold text-slate-400 tracking-wider">Current Activity:</span>
+              <span id="aiLiveActivityBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                INITIALIZING...
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono">
+              <span id="aiLiveEngagementPill" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">ACTIVE</span>
+              <span id="aiLiveConfidencePill" class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300">Confidence: --%</span>
+            </div>
+          </div>
+
+          <!-- Subject & Topic -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-400 font-semibold">Subject / Topic:</span>
+            <span id="aiLiveSubjectPill" class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 font-mono text-[11px] border border-cyan-500/30 font-semibold">
+              General Study
+            </span>
+            <span id="aiLiveTopicPill" class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 font-mono text-[11px] border border-indigo-500/30 font-semibold">
+              Screen Active
+            </span>
+          </div>
+
+          <!-- Visual Evidence & Reason (Generated by qwen3.5:0.8b) -->
+          <div class="p-2.5 rounded-lg bg-black/40 border border-slate-800/80 text-[11px] space-y-1">
+            <div class="flex items-center gap-1.5 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-violet-400"></i>
+              <span>Visual Evidence Observed:</span>
+            </div>
+            <div id="aiLiveEvidenceBox" class="text-slate-300 italic">
+              Awaiting first screen frame analysis...
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Metrics 4-Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Total Clock</span>
+            <span id="aiLiveTotalTime" class="text-xl sm:text-2xl font-mono font-extrabold text-white">00:00:00</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+            <span class="text-[10px] uppercase font-bold text-emerald-400 block">Actual Learning</span>
+            <span id="aiLiveFocusedTime" class="text-xl sm:text-2xl font-mono font-extrabold text-emerald-300">00:00:00</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+            <span class="text-[10px] uppercase font-bold text-rose-400 block">Idle / Distracted</span>
+            <span id="aiLiveIdleTime" class="text-xl sm:text-2xl font-mono font-extrabold text-rose-300">00:00:00</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+            <span class="text-[10px] uppercase font-bold text-cyan-400 block">Efficiency</span>
+            <span id="aiLiveEfficiencyScore" class="text-xl sm:text-2xl font-mono font-extrabold text-cyan-300">--%</span>
+          </div>
+        </div>
+
+        <!-- Live Efficiency Visual Meter -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+            <span>Focus Ratio</span>
+            <span id="aiLiveEfficiencyLabel" class="text-emerald-400">🔥 100% Focus</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700/60">
+            <div id="aiLiveEfficiencyBar" class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Video Stream Preview (Foldable) -->
+        <div class="relative rounded-xl overflow-hidden border border-slate-800 bg-black/60 max-h-36 flex items-center justify-center">
+          <canvas id="aiMonitorPreviewCanvas" class="w-full max-h-36 object-contain"></canvas>
+          <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] text-slate-300 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+            <span>Live Stream (Local Offscreen Canvas)</span>
+          </div>
+        </div>
+
+        <!-- Session Controls -->
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <button id="btnAiTogglePause" onclick="window.toggleAiPause()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+            <i id="aiPauseIcon" data-lucide="pause" class="w-4 h-4"></i>
+            <span id="aiPauseText">Pause Companion</span>
+          </button>
+
+          <button id="btnAiSampleNow" onclick="window.sampleAiNow()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold transition">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Check Screen Now</span>
+          </button>
+
+          <button onclick="window.stopAiSessionAndAnalyze()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-rose-500/20 transition">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Finish & Generate Report</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW 3: POST-SESSION AI EFFICIENCY REPORT -->
+      <div id="aiMonitorReportView" class="hidden space-y-5">
+        
+        <!-- Score Card -->
+        <div class="p-5 rounded-2xl bg-gradient-to-r from-violet-950/40 via-[#0e1628] to-slate-900 border border-violet-500/30 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs uppercase font-bold text-slate-400 tracking-wider">Study Session Result</span>
+              <h4 id="reportGradeTitle" class="text-xl sm:text-2xl font-extrabold text-white">🔥 High Focus Session</h4>
+            </div>
+            <div id="reportScoreCircle" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-violet-600 to-emerald-400 flex flex-col items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+              <span id="reportScorePercent" class="text-lg font-extrabold font-mono leading-none">88%</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-100">Focus</span>
+            </div>
+          </div>
+
+          <!-- Time Comparison Grid -->
+          <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-800/80 text-center">
+            <div>
+              <span class="text-[10px] text-slate-400 block">Total Clock Time</span>
+              <span id="reportTotalTime" class="text-sm font-bold font-mono text-slate-200">0m</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-emerald-400 block">Actual Learning Time</span>
+              <span id="reportFocusedTime" class="text-sm font-bold font-mono text-emerald-300">0m</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-rose-400 block">Idle / Distraction Time</span>
+              <span id="reportIdleTime" class="text-sm font-bold font-mono text-slate-400">0m</span>
+            </div>
+          </div>
+
+          <!-- Progress Delta -->
+          <div id="reportProgressDeltaBanner" class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="play-circle" class="w-4 h-4 text-cyan-400"></i>
+              <span id="reportCourseDeltaText">Tracked learning time</span>
+            </span>
+            <span id="reportDeltaHoursBadge" class="font-mono text-indigo-300 font-bold">+0m studied</span>
+          </div>
+        </div>
+
+        <!-- Activity Breakdown Grid -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-400"></i>
+            <span>Activity Breakdown (Ollama qwen3.5:0.8b):</span>
+          </h4>
+          <div id="reportActivityBreakdown" class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 space-y-2">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Topics & Concepts Summary -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-4 h-4 text-cyan-400"></i>
+            <span>Concepts & Topics Covered:</span>
+          </h4>
+          <div id="reportTopicsList" class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- AI Coach Feedback / Tip -->
+        <div id="reportAiCoachCard" class="p-3.5 rounded-xl bg-indigo-950/30 border border-indigo-500/20 text-xs text-indigo-200 flex items-start gap-2.5">
+          <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-cyan-400 mt-0.5"></i>
+          <span id="reportCoachText">Great focus! You maintained active video learning for the majority of this session.</span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <button onclick="window.closeAiMonitorModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+            Close Without Saving
+          </button>
+          <button id="btnSaveAiReport" onclick="window.saveAiReportToProgress()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow-lg shadow-emerald-500/25 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span id="btnSaveAiReportText">Save Learning Time to Today's Progress</span>
+          </button>
+        </div>
+
+      </div>
+
+  <!-- ================= MODAL 8: VISION TEST DIAGNOSTICS ================= -->
+  <div id="modalVisionTest" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0b101f] border border-indigo-500/50 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="window.closeModal('modalVisionTest')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Qwen3.5 0.8B Vision Diagnostics</h3>
+          <p class="text-xs text-slate-400">Test local screen/image classification on actual screenshots before starting a live session.</p>
+        </div>
+      </div>
+
+      <!-- Image Selection / Dropzone -->
+      <div class="space-y-3">
+        <div id="visionTestDropZone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500/70 rounded-xl p-5 text-center cursor-pointer transition bg-slate-900/50 space-y-2">
+          <input type="file" id="visionTestFileInput" accept="image/*" class="hidden" />
+          <i data-lucide="image" class="w-8 h-8 text-indigo-400 mx-auto"></i>
+          <p class="text-xs text-slate-300 font-medium">Click to upload an image or press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px]">Ctrl+V</kbd> to paste from clipboard</p>
+          <p class="text-[11px] text-slate-500">Supports PNG, JPG, WebP. Resized to 1024px JPEG on Intel i5-4570 CPU.</p>
+        </div>
+
+        <!-- Preview Container -->
+        <div id="visionTestPreviewWrapper" class="hidden space-y-2">
+          <div class="relative max-h-48 rounded-xl overflow-hidden border border-slate-800 bg-black/60 flex items-center justify-center">
+            <img id="visionTestPreviewImg" class="max-h-48 object-contain" alt="Test preview" />
+            <button onclick="window.clearVisionTestImage()" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/80 hover:bg-rose-900/80 text-slate-300 hover:text-white transition">
+              <i data-lucide="trash" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <button id="btnRunVisionTest" onclick="window.runVisionDiagnosticTest()" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md transition">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+            <span>Run Vision Classification with qwen3.5:0.8b</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Test Output Result Card -->
+      <div id="visionTestResultCard" class="hidden p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs uppercase font-bold text-slate-400">Classified Activity:</span>
+            <span id="visionTestActivityBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">--</span>
+          </div>
+          <span id="visionTestLatencyBadge" class="text-[11px] font-mono text-cyan-400">Latency: -- ms</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div><span class="text-slate-400">Subject:</span> <strong id="visionTestSubject" class="text-white">--</strong></div>
+          <div><span class="text-slate-400">Topic:</span> <strong id="visionTestTopic" class="text-cyan-300">--</strong></div>
+          <div><span class="text-slate-400">Engagement:</span> <strong id="visionTestEngagement" class="text-slate-200">--</strong></div>
+          <div><span class="text-slate-400">Confidence:</span> <strong id="visionTestConfidence" class="text-slate-200">--%</strong></div>
+        </div>
+
+        <div class="text-xs space-y-1 pt-2 border-t border-slate-800/80">
+          <span class="text-[10px] uppercase font-bold text-slate-400 block">Observed Evidence:</span>
+          <div id="visionTestEvidence" class="text-slate-300 italic text-[11px]">--</div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-800">
+        <button onclick="window.closeModal('modalVisionTest')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition">
+          Close Test
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 9: ADD / EDIT REAL-WORLD REWARD ================= -->
+  <div id="modalAddReward" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0b101f] border border-emerald-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="window.closeModal('modalAddReward')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="gift" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalRewardTitle" class="text-lg font-bold text-white">Create Custom Reward</h3>
+          <p class="text-xs text-slate-400">Add a motivating real-world break or treat to redeem with your study XP.</p>
+        </div>
+      </div>
+
+      <form id="rewardForm" onsubmit="window.saveRewardItem(event)" class="space-y-4">
+        <input type="hidden" id="rewardEditId" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Reward Name</label>
+          <input type="text" id="rewardInputName" required placeholder="e.g. 45 min Valorant / FIFA" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Description</label>
+          <input type="text" id="rewardInputDesc" placeholder="e.g. Play guilt-free after hitting study target" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">XP Cost</label>
+            <input type="number" id="rewardInputCost" required min="10" step="5" value="150" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-amber-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Category</label>
+            <select id="rewardInputCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+              <option value="Leisure">Leisure</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Treat">Treat / Food</option>
+              <option value="Health">Health / Outdoors</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <button type="button" onclick="window.closeModal('modalAddReward')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow-md transition">
+            Save Reward
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 10: CORRECT CLASSIFICATION ================= -->
+  <div id="modalCorrectActivity" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0b101f] border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="window.closeModal('modalCorrectActivity')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="edit-3" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Correct Activity Classification</h3>
+          <p class="text-xs text-slate-400">Manually override misclassified screen activities, subjects, or topics.</p>
+        </div>
+      </div>
+
+      <form id="correctActivityForm" onsubmit="window.saveActivityCorrection(event)" class="space-y-4">
+        <input type="hidden" id="correctItemId" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Activity Type</label>
+          <select id="correctActivitySelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <option value="READING">Reading PDF / Textbook / Docs</option>
+            <option value="FOCUSED_STUDY">Focused Study (General)</option>
+            <option value="EDUCATIONAL_VIDEO">Educational Video (Lecture / Tutorial)</option>
+            <option value="NOTE_TAKING">Note Taking (Writing Notes / Summary)</option>
+            <option value="PROBLEM_SOLVING">Problem Solving (Exercises / Coding / Math)</option>
+            <option value="DISTRACTION">Distraction (Social Media / Gaming / Non-study)</option>
+            <option value="BREAK">Break (Intentional Rest)</option>
+            <option value="INACTIVE">Inactive / Blank Screen</option>
+            <option value="UNKNOWN">Unknown Activity</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Subject</label>
+          <input type="text" id="correctSubjectInput" required placeholder="e.g. Geology, Mineralogy, Computer Science" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Specific Topic</label>
+          <input type="text" id="correctTopicInput" required placeholder="e.g. Geological folds, Anticline, React Hooks" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <button type="button" onclick="window.closeModal('modalCorrectActivity')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition">
+            Apply Correction
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 11: UPDATE PDF / BOOK PAGE PROGRESS ================= -->
+  <div id="modalUpdatePages" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-cyan-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="closeModal('modalUpdatePages')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Update Reading Page</h3>
+          <p id="pageModalCourseTitle" class="text-xs text-slate-400 truncate max-w-[260px]">PDF / Textbook</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Current Page</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="pageModalNewPage" min="0" oninput="window.updatePageDeltaPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            </div>
+            <span id="pageModalTotalLabel" class="text-[11px] text-slate-500 mt-1 block">of 250 pages</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-right">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Pages Read</span>
+            <span id="pageModalDeltaPreview" class="text-xl font-extrabold font-mono text-emerald-400">+0 pages</span>
+            <span id="pageModalPreviousVal" class="text-[10px] text-slate-500 block">Current: Page 0</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] text-slate-500 uppercase font-semibold mr-1">Quick Step:</span>
+          <button type="button" onclick="window.quickStepPages(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-mono border border-slate-700 transition">+1p</button>
+          <button type="button" onclick="window.quickStepPages(5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-mono border border-slate-700 transition">+5p</button>
+          <button type="button" onclick="window.quickStepPages(10)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-mono border border-slate-700 transition">+10p</button>
+          <button type="button" onclick="window.quickStepPages(25)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-mono border border-slate-700 transition">+25p</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Reading Time Spent (Minutes)</label>
+          <input type="number" id="pageModalMinutes" min="0" value="25" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-white" />
+          <span class="text-[10px] text-slate-500 mt-1 block">Adds directly to your daily study goal (set 0 if updating bookmark only).</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Notes (Optional)</label>
+          <input type="text" id="pageModalNote" placeholder="e.g. Finished Chapter 3 exercises" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+        <button type="button" onclick="closeModal('modalUpdatePages')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition">Cancel</button>
+        <button type="button" onclick="window.savePageProgress()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md transition">Save Page Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 12: QUICK LOG STUDY SESSION ================= -->
+  <div id="modalQuickLog" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-emerald-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="closeModal('modalQuickLog')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Log Study Session</h3>
+          <p class="text-xs text-slate-400">Record reading, problem solving, revision, or offline study time.</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Study Material / Subject</label>
+          <select id="quickLogCourseSelect" onchange="window.toggleQuickLogPdfFields()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Study Activity Type</label>
+          <select id="quickLogStudyMode" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+            <option value="reading">Reading PDF / Textbook / Articles</option>
+            <option value="problem_solving">Problem Solving / Coding / Exercises</option>
+            <option value="note_taking">Note Taking / Summarizing</option>
+            <option value="revision">Exam Revision / Flashcards</option>
+            <option value="general">General Focused Study</option>
+            <option value="video">Video Lecture</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Duration (Minutes)</label>
+          <input type="number" id="quickLogMinutes" min="0" value="30" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono font-bold text-emerald-300" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="window.setQuickLogMinutes(15)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono border border-slate-700">15m</button>
+            <button type="button" onclick="window.setQuickLogMinutes(30)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono border border-slate-700">30m</button>
+            <button type="button" onclick="window.setQuickLogMinutes(45)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono border border-slate-700">45m</button>
+            <button type="button" onclick="window.setQuickLogMinutes(60)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-mono border border-slate-700">1h</button>
+            <button type="button" onclick="window.setQuickLogMinutes(90)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-mono border border-slate-700">1.5h</button>
+          </div>
+        </div>
+
+        <div id="quickLogPagesWrap" class="hidden">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Pages Read (Optional)</label>
+          <input type="number" id="quickLogPagesRead" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-cyan-300" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Notes / Topics Covered</label>
+          <input type="text" id="quickLogNotes" placeholder="e.g. Chapter 4 eigenvalues & 5 practice exercises" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+        <button type="button" onclick="closeModal('modalQuickLog')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition">Cancel</button>
+        <button type="button" onclick="window.saveQuickLogSession()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow-md transition">Save Study Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 13: ADD SINGLE TASK / CHAPTER ================= -->
+  <div id="modalAddTask" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+      <button onclick="closeModal('modalAddTask')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="text-lg font-bold text-white">Add Chapter / Study Task</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Title</label>
+          <input type="text" id="addTaskTitleInput" placeholder="e.g. Chapter 5 - Probability Distributions" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        </div>
+        <div id="addTaskPositionWrap">
+          <label id="addTaskPositionLabel" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Timestamp (HH:MM:SS)</label>
+          <input type="text" id="addTaskPositionInput" placeholder="02:30:00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-cyan-300" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+        <button type="button" onclick="closeModal('modalAddTask')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition">Cancel</button>
+        <button type="button" onclick="window.saveNewSingleTask()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition">Add Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 1: MEMEFOCUS GRACE-PERIOD WARNING ================= -->
+  <div id="memeFocusWarningOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center pointer-events-none">
+    <div class="fixed inset-0 border-[14px] border-rose-600/90 animate-pulse pointer-events-none shadow-[inset_0_0_80px_rgba(225,29,72,0.8)]"></div>
+    <div class="pointer-events-auto glass-panel bg-slate-950/95 border-2 border-rose-500 rounded-3xl px-8 py-6 text-center space-y-3 shadow-2xl max-w-md mx-4">
+      <div class="text-xs uppercase font-extrabold tracking-widest text-rose-400">⚠ MemeFocus Warning ⚠</div>
+      <h2 class="text-2xl sm:text-3xl font-black text-white">LOCK BACK IN!</h2>
+      <div id="memeWarningCountdown" class="text-5xl font-mono font-extrabold text-rose-400">3.0s</div>
+      <p id="memeWarningReason" class="text-xs text-slate-300">Distraction detected</p>
+      <button type="button" onclick="MemeFocusEngine.dismissOverlay()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg transition">
+        I'm Studying! (Cancel)
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY 2: MEMEFOCUS PUNISHMENT + MEDIA PLAYBACK ================= -->
+  <div id="memeFocusPunishOverlay" class="fixed inset-0 z-[80] bg-black/90 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0b0814] border-2 border-rose-500 rounded-3xl max-w-5xl w-full p-5 sm:p-6 shadow-[0_0_60px_rgba(244,63,94,0.45)] space-y-4 relative">
+      
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="memePunishModeBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-600 text-white animate-pulse">🎭 MEMEFOCUS LOCK-IN</span>
+          <span id="memePunishRoastText" class="text-xs sm:text-sm font-bold text-amber-300 font-mono truncate max-w-xl">LOCK IN RIGHT NOW!</span>
+        </div>
+        <button type="button" onclick="MemeFocusEngine.dismissOverlay()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg transition">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          <span>I'm Back to Studying! (Stop Memes)</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Meme Clips Stage (Single or 2x2 Chaos Quadrants) -->
+        <div id="memePunishMediaStage" class="lg:col-span-7 min-h-[240px]">
+          <!-- Video / Media Tiles injected by MemeFocusEngine -->
+        </div>
+
+        <!-- Generated Impact Meme Card -->
+        <div class="lg:col-span-5 flex flex-col items-center space-y-2">
+          <img id="memePunishGeneratedImg" src="" alt="Generated Distraction Meme" class="w-full rounded-2xl border-2 border-amber-400/70 shadow-xl" />
+          <span class="text-[11px] text-slate-400 font-mono">Saved to your MemeFocus Hall of Shame • Press Esc to close</span>
+        </div>
+      </div>
+
+    </div>
+  </div>

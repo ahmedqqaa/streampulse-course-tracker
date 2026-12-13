@@ -1,9 +1,19 @@
 /**
- * StreamPulse Application State Store & Persistence Engine
+ * DeepStudy Application State Store & Course Metadata Engine
  * Supports Video Courses, PDF / Book Reading, and General Study Projects
  */
 
 const STORAGE_KEYS = {
+  COURSES: 'deepstudy_courses_v4',
+  DAILY_LOGS: 'deepstudy_daily_logs_v4',
+  SETTINGS: 'deepstudy_settings_v4',
+  ACTIVE_COURSE: 'deepstudy_active_course_v4',
+  AUTH_TOKEN: 'deepstudy_auth_token_v4',
+  AUTH_USER: 'deepstudy_auth_user_v4',
+  STUDY_COMPANION: 'deepstudy_study_companion_v4',
+};
+
+const LEGACY_STORAGE_KEYS = {
   COURSES: 'streampulse_courses_fresh_v3',
   DAILY_LOGS: 'streampulse_daily_logs_fresh_v3',
   SETTINGS: 'streampulse_settings_fresh_v3',
@@ -49,6 +59,7 @@ const CLEAN_DEFAULT_COURSES = [
   },
 ];
 
+// Screen-only MemeFocus configuration (no camera or microphone tracking)
 const DEFAULT_MEMEFOCUS_SETTINGS = {
   enabled: true,
   chaosMode: false,
@@ -56,9 +67,8 @@ const DEFAULT_MEMEFOCUS_SETTINGS = {
   gracePeriodSec: 3,
   soundEnabled: true,
   triggerOnAiDistraction: true,
-  triggerOnInactive: false,
+  triggerOnInactive: true,
   triggerOnTabSwitch: false,
-  triggerOnWebcamAway: false,
   disabledClipIds: [],
 };
 
@@ -124,7 +134,7 @@ const DEFAULT_STUDY_COMPANION = {
   coachInsights: [],
 };
 
-// ================= GLOBAL STATE =================
+// ================= GLOBAL APPLICATION STATE =================
 let state = {
   user: null,
   authToken: null,
@@ -135,7 +145,7 @@ let state = {
   taskFilter: 'all',
   editingCourseId: null,
 
-  activeMainTab: 'roadmap', // 'roadmap' | 'pdf_reader' | 'companion'
+  activeMainTab: 'roadmap',
   activeCompanionSubTab: 'timeline',
   selectedTopicFilter: 'ALL',
 
@@ -143,12 +153,12 @@ let state = {
 
   timer: {
     isRunning: false,
-    mode: 'pomodoro', // 'stopwatch' | 'pomodoro'
+    mode: 'pomodoro',
     pomodoroFocusMinutes: 25,
     pomodoroBreakMinutes: 5,
-    pomodoroPhase: 'focus', // 'focus' | 'break'
+    pomodoroPhase: 'focus',
     remainingSeconds: 1500,
-    seconds: 0, // total focus seconds elapsed in current run
+    seconds: 0,
     studyMode: 'reading',
     intervalId: null,
   },
@@ -226,8 +236,6 @@ let state = {
 
 let dailyChartInstance = null;
 
-// ================= COURSE NORMALIZATION & UNIFIED METADATA =================
-
 function normalizeCourse(course) {
   if (!course) return null;
   const type = course.type || COURSE_TYPES.VIDEO;
@@ -248,9 +256,6 @@ function getActiveCourse() {
   return state.courses.find((c) => c.id === state.activeCourseId) || state.courses[0] || null;
 }
 
-/**
- * Returns unified display metadata for Video Courses, PDF / Books, and General Study Projects.
- */
 function getCourseMeta(course) {
   const c = normalizeCourse(course);
   if (!c) return null;
@@ -302,11 +307,8 @@ function getCourseMeta(course) {
     const targetSec = c.totalDurationSeconds || 0;
     let percent = 0;
 
-    if (targetSec > 0) {
-      percent = Math.min(100, Math.round((loggedSec / targetSec) * 100));
-    } else if (tasksTotal > 0) {
-      percent = Math.round((tasksCompleted / tasksTotal) * 100);
-    }
+    if (targetSec > 0) percent = Math.min(100, Math.round((loggedSec / targetSec) * 100));
+    else if (tasksTotal > 0) percent = Math.round((tasksCompleted / tasksTotal) * 100);
 
     const remainingSec = targetSec > 0 ? Math.max(0, targetSec - loggedSec) : 0;
     return {
@@ -337,7 +339,6 @@ function getCourseMeta(course) {
     };
   }
 
-  // Default: Video Course
   const watchedSec = c.currentProgressSeconds || 0;
   const totalSec = Math.max(1, c.totalDurationSeconds || 1);
   const remainingSec = Math.max(0, totalSec - watchedSec);
@@ -369,17 +370,12 @@ function getCourseMeta(course) {
   };
 }
 
-// ================= DAILY LOG & SESSION TRACKING =================
-
 function recalculateDailyLog(dayLog) {
   if (!dayLog) return;
   const sessions = Array.isArray(dayLog.sessions) ? dayLog.sessions : [];
   dayLog.totalSeconds = sessions.reduce((acc, s) => acc + Math.max(0, s.deltaSeconds || 0), 0);
 }
 
-/**
- * Unified study session logger for all methods (manual, timer, pomodoro, pdf_pages, screenshot, ai_study_companion).
- */
 function logStudySession({
   courseId,
   deltaSeconds = 0,
@@ -400,7 +396,6 @@ function logStudySession({
     state.dailyLogs[todayStr] = { date: todayStr, totalSeconds: 0, sessions: [] };
   }
 
-  // Advance course metrics where applicable
   if (course) {
     if (course.type === COURSE_TYPES.PDF) {
       if (newPage !== null && !isNaN(newPage)) {
@@ -408,10 +403,8 @@ function logStudySession({
       } else if (pagesRead > 0) {
         course.currentPage = Math.min(course.totalPages || 99999, (course.currentPage || 0) + pagesRead);
       }
-      if (sec > 0) {
-        course.currentProgressSeconds = (course.currentProgressSeconds || 0) + sec;
-      }
-      // Auto-mark PDF chapters reached
+      if (sec > 0) course.currentProgressSeconds = (course.currentProgressSeconds || 0) + sec;
+
       const curPage = course.currentPage || 0;
       if (curPage > 0 && Array.isArray(course.tasks)) {
         course.tasks.forEach((t) => {
@@ -455,7 +448,6 @@ function logStudySession({
 function getTodayStudySeconds() {
   const todayStr = getTodayDateString();
   const storedSec = state.dailyLogs[todayStr]?.totalSeconds || 0;
-  // Live bonus seconds from active AI screen monitor session (not yet archived to sessions[])
   const liveAiSec = state.aiMonitor?.isRunning ? (state.aiMonitor.focusedSec || 0) : 0;
   return storedSec + liveAiSec;
 }
@@ -464,9 +456,7 @@ function calculateStreakDays() {
   let streak = 0;
   const todaySeconds = getTodayStudySeconds();
   const currentCheck = new Date();
-  if (todaySeconds === 0) {
-    currentCheck.setDate(currentCheck.getDate() - 1);
-  }
+  if (todaySeconds === 0) currentCheck.setDate(currentCheck.getDate() - 1);
 
   while (true) {
     const dateStr = getLocalDateString(currentCheck);
@@ -490,266 +480,13 @@ function getPast7DaysData() {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
     const dateStr = getLocalDateString(d);
     const totalSec = dateStr === todayStr ? getTodayStudySeconds() : (state.dailyLogs[dateStr]?.totalSeconds || 0);
-    const hours = Number((totalSec / 3600).toFixed(2));
-    const dayName = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' });
-
     days.push({
       dateStr,
-      label: dayName,
-      hours,
+      label: i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }),
+      hours: Number((totalSec / 3600).toFixed(2)),
       totalSec,
       isToday: i === 0,
     });
   }
   return days;
-}
-
-// ================= PERSISTENCE & SERVER SYNC =================
-
-function isCourseValidForSave(course) {
-  if (!course || !course.id || !course.title) return false;
-  const type = course.type || COURSE_TYPES.VIDEO;
-  if (type === COURSE_TYPES.VIDEO) {
-    return (course.totalDurationSeconds || 0) > 1;
-  }
-  if (type === COURSE_TYPES.PDF) {
-    return (course.totalPages || 0) >= 1;
-  }
-  return true; // general study can have 0 target hours and any number of tasks
-}
-
-function cacheStateLocally() {
-  try {
-    localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(state.courses));
-    localStorage.setItem(STORAGE_KEYS.DAILY_LOGS, JSON.stringify(state.dailyLogs));
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
-    localStorage.setItem(STORAGE_KEYS.STUDY_COMPANION, JSON.stringify(state.studyCompanion));
-    if (state.activeCourseId) {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_COURSE, state.activeCourseId);
-    }
-  } catch (e) {
-    console.error('Failed to save state to localStorage:', e);
-  }
-}
-
-function applyServerState(s) {
-  if (!s || !Array.isArray(s.courses) || s.courses.length === 0) return false;
-  if (state.aiMonitor?.isRunning) return false; // Never clobber an active live monitoring session
-
-  state.courses = s.courses.map(normalizeCourse);
-  state.dailyLogs = s.dailyLogs || {};
-  if (s.settings) {
-    state.settings = {
-      ...DEFAULT_SETTINGS,
-      ...s.settings,
-      memeFocus: { ...DEFAULT_MEMEFOCUS_SETTINGS, ...(s.settings.memeFocus || {}) },
-    };
-  }
-  if (s.studyCompanion) {
-    const freshDefaults = JSON.parse(JSON.stringify(DEFAULT_STUDY_COMPANION));
-    state.studyCompanion = {
-      ...freshDefaults,
-      ...s.studyCompanion,
-      // Always start currentSession clean when idle so stale server sessions don't pollute next session
-      currentSession: freshDefaults.currentSession,
-    };
-  }
-  state.activeCourseId = (s.activeCourseId && state.courses.some((c) => c.id === s.activeCourseId))
-    ? s.activeCourseId
-    : state.courses[0].id;
-
-  cacheStateLocally();
-  return true;
-}
-
-function loadState() {
-  try {
-    localStorage.removeItem('streampulse_courses_v1');
-    localStorage.removeItem('streampulse_daily_logs_v1');
-    localStorage.removeItem('streampulse_courses_v2');
-    localStorage.removeItem('streampulse_daily_logs_v2');
-  } catch (e) {}
-
-  try {
-    state.authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || null;
-    const uData = localStorage.getItem(STORAGE_KEYS.AUTH_USER);
-    state.user = uData ? JSON.parse(uData) : null;
-  } catch (e) {
-    state.authToken = null;
-    state.user = null;
-  }
-
-  try {
-    const cData = localStorage.getItem(STORAGE_KEYS.COURSES);
-    const parsed = cData ? JSON.parse(cData) : CLEAN_DEFAULT_COURSES;
-    state.courses = Array.isArray(parsed) && parsed.length > 0
-      ? parsed.map(normalizeCourse)
-      : JSON.parse(JSON.stringify(CLEAN_DEFAULT_COURSES));
-  } catch (e) {
-    state.courses = JSON.parse(JSON.stringify(CLEAN_DEFAULT_COURSES));
-  }
-
-  try {
-    const lData = localStorage.getItem(STORAGE_KEYS.DAILY_LOGS);
-    state.dailyLogs = lData ? JSON.parse(lData) : {};
-  } catch (e) {
-    state.dailyLogs = {};
-  }
-
-  try {
-    const sData = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-    const parsedSettings = sData ? JSON.parse(sData) : {};
-    state.settings = {
-      ...DEFAULT_SETTINGS,
-      ...parsedSettings,
-      memeFocus: { ...DEFAULT_MEMEFOCUS_SETTINGS, ...(parsedSettings.memeFocus || {}) },
-    };
-  } catch (e) {
-    state.settings = { ...DEFAULT_SETTINGS, memeFocus: { ...DEFAULT_MEMEFOCUS_SETTINGS } };
-  }
-
-  try {
-    const aData = localStorage.getItem(STORAGE_KEYS.ACTIVE_COURSE);
-    state.activeCourseId = (aData && state.courses.some((c) => c.id === aData))
-      ? aData
-      : (state.courses[0]?.id || null);
-  } catch (e) {
-    state.activeCourseId = state.courses[0]?.id || null;
-  }
-
-  try {
-    const scData = localStorage.getItem(STORAGE_KEYS.STUDY_COMPANION);
-    state.studyCompanion = scData
-      ? { ...JSON.parse(JSON.stringify(DEFAULT_STUDY_COMPANION)), ...JSON.parse(scData) }
-      : JSON.parse(JSON.stringify(DEFAULT_STUDY_COMPANION));
-  } catch (e) {
-    state.studyCompanion = JSON.parse(JSON.stringify(DEFAULT_STUDY_COMPANION));
-  }
-
-  syncWithServer();
-}
-
-async function syncWithServer() {
-  if (state.aiMonitor?.isRunning) return; // Active monitoring owns state; avoid overwriting on tab focus
-  try {
-    const baseUrl = getApiBaseUrl();
-
-    if (state.authToken) {
-      const res = await fetch(`${baseUrl}/api/user/state`, {
-        headers: { Authorization: `Bearer ${state.authToken}` },
-      }).catch(() => null);
-
-      if (res && res.ok) {
-        const result = await res.json().catch(() => null);
-        if (result && result.success && result.state && applyServerState(result.state)) {
-          if (typeof renderAll === 'function') renderAll();
-        }
-      } else if (res && res.status === 401) {
-        state.authToken = null;
-        state.user = null;
-        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-        localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
-        if (typeof updateUserAuthUI === 'function') updateUserAuthUI();
-      }
-      return;
-    }
-
-    const res = await fetch(`${baseUrl}/api/state`).catch(() => null);
-    if (!res || !res.ok) return;
-
-    const result = await res.json().catch(() => null);
-    if (result && result.exists && result.data && applyServerState(result.data)) {
-      if (typeof renderAll === 'function') renderAll();
-    }
-  } catch (err) {}
-}
-
-function saveState() {
-  if (!state.courses || state.courses.length === 0 || !isCourseValidForSave(state.courses[0])) {
-    return;
-  }
-
-  cacheStateLocally();
-
-  try {
-    const baseUrl = getApiBaseUrl();
-    const payload = {
-      courses: state.courses,
-      dailyLogs: state.dailyLogs,
-      settings: state.settings,
-      studyCompanion: state.studyCompanion,
-      activeCourseId: state.activeCourseId,
-      clientToday: getTodayDateString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    if (state.authToken) {
-      fetch(`${baseUrl}/api/user/state`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${state.authToken}`,
-        },
-        body: JSON.stringify(payload),
-      }).catch(() => {});
-    } else {
-      fetch(`${baseUrl}/api/state`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => {});
-    }
-  } catch (e) {}
-}
-
-function exportBackupJSON() {
-  const backup = {
-    courses: state.courses,
-    dailyLogs: state.dailyLogs,
-    settings: state.settings,
-    studyCompanion: state.studyCompanion,
-    version: '4.0',
-    exportedAt: new Date().toISOString(),
-  };
-
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `streampulse-backup-${getTodayDateString()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function handleImportJSON(file) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (data.courses) state.courses = data.courses.map(normalizeCourse);
-      if (data.dailyLogs) state.dailyLogs = data.dailyLogs;
-      if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
-      if (data.studyCompanion) state.studyCompanion = { ...state.studyCompanion, ...data.studyCompanion };
-      state.activeCourseId = state.courses[0]?.id || null;
-
-      saveState();
-      if (typeof renderAll === 'function') renderAll();
-      showToast('Backup imported successfully!', 'success');
-    } catch (err) {
-      showToast('Failed to parse backup JSON file: ' + err.message, 'error');
-    }
-  };
-  reader.readAsText(file);
-}
-
-function resetToFreshZero() {
-  if (!confirm('Reset all progress and start completely fresh at 0 hours?')) return;
-  state.courses = JSON.parse(JSON.stringify(CLEAN_DEFAULT_COURSES));
-  state.dailyLogs = {};
-  state.activeCourseId = state.courses[0].id;
-  saveState();
-  if (typeof renderAll === 'function') renderAll();
-  window.closeModal('modalSettings');
-  showToast('Progress reset cleanly to 0%.', 'info');
 }

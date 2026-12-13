@@ -1,0 +1,179 @@
+  <!-- ================= HEADER / NAVBAR ================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070a13]/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Brand & Course Switcher (Left Side) -->
+      <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
+        <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+          <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25 ring-1 ring-white/20 shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+          </div>
+          <span class="font-extrabold text-base tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent whitespace-nowrap">
+            DeepStudy
+          </span>
+          <span class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded whitespace-nowrap">
+            Study Tracker
+          </span>
+        </div>
+
+        <!-- Course Selector -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pl-2 sm:pl-3 border-l border-slate-800 min-w-0">
+          <div class="relative w-36 sm:w-48 md:w-56 lg:w-64 max-w-[260px]">
+            <select id="courseSelect" class="w-full appearance-none bg-slate-900/90 text-xs sm:text-sm text-slate-200 border border-slate-700/80 hover:border-indigo-500/50 rounded-lg pl-2.5 pr-7 py-1.5 font-medium transition focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer truncate">
+              <!-- Populated via JS -->
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            </div>
+          </div>
+
+          <button id="btnOpenNewCourse" onclick="window.openCourseForm(null)" title="Add New Course" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/60 transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Stats & Action Buttons (Right Side) -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Daily Streak Pill (visible on large screens only so it never cramps) -->
+        <div id="streakBadge" class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold whitespace-nowrap shrink-0">
+          <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400 fill-amber-400/40"></i>
+          <span id="streakCount">0 Days</span>
+        </div>
+
+        <!-- Today's Hours Pill (visible on 2xl screens only so it never cramps) -->
+        <div id="todayHoursBadge" class="hidden 2xl:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/80 text-slate-200 text-xs font-medium whitespace-nowrap shrink-0">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Today:</span>
+          <span id="todayHoursText" class="font-bold text-white font-mono">0h 00m</span>
+          <span id="goalTargetText" class="text-slate-400 text-[11px]">/ 2.5h</span>
+          <div class="w-10 h-1.5 bg-slate-700 rounded-full overflow-hidden ml-0.5">
+            <div id="todayMiniBar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Persistent Running Focus Timer Mini Pill -->
+        <button id="navActiveTimerPill" onclick="window.openModal('modalTimer')" title="Active Focus Timer" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-bold whitespace-nowrap shrink-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="navActiveTimerText">25:00</span>
+        </button>
+
+        <!-- Quick Log Normal Study Button -->
+        <button id="btnQuickLogSession" onclick="window.openQuickLogModal()" title="Log Reading, Problem Solving, or General Study" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/35 text-emerald-200 hover:text-white font-semibold text-xs sm:text-sm transition whitespace-nowrap shrink-0">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden md:inline">Log Study</span>
+        </button>
+
+        <!-- AI Screen Monitor Button -->
+        <button id="btnOpenAiMonitor" onclick="window.openAiMonitorModal()" title="AI Live Screen Monitor & Efficiency Tracker" class="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600/30 via-indigo-600/20 to-cyan-600/30 hover:from-violet-600/50 hover:to-cyan-600/50 border border-violet-500/40 text-violet-200 hover:text-white font-semibold text-xs sm:text-sm shadow-sm transition transform hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap shrink-0 group">
+          <span class="w-2 h-2 rounded-full bg-violet-400 group-hover:bg-cyan-400 animate-pulse"></span>
+          <i data-lucide="video" class="w-4 h-4 text-violet-400 group-hover:text-cyan-300"></i>
+          <span class="hidden lg:inline">AI Screen Monitor</span>
+          <span class="lg:hidden">AI Screen</span>
+        </button>
+
+        <!-- Primary Action: Upload Screenshot -->
+        <button id="btnOpenScreenshot" onclick="window.openScreenshotModal()" class="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-500/25 border border-indigo-400/30 transition transform hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap shrink-0">
+          <i data-lucide="camera" class="w-4 h-4 shrink-0"></i>
+          <span class="hidden sm:inline">Scan</span>
+        </button>
+
+        <!-- Timer Button -->
+        <button id="btnOpenTimer" onclick="window.openModal('modalTimer')" title="Study Timer & Stopwatch" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/60 transition shrink-0">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btnOpenSettings" onclick="window.openModal('modalSettings')" title="Settings & Backup" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/60 transition shrink-0">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+
+        <!-- User Profile Account Button & Dropdown -->
+        <div class="relative shrink-0">
+          <button id="btnUserProfile" onclick="window.toggleUserMenu()" class="flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition group shrink-0">
+            <div id="userAvatarCircle" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white text-xs font-extrabold shadow-sm ring-1 ring-white/10 shrink-0">
+              <span id="userAvatarInitials">?</span>
+            </div>
+            <span id="userNavDisplayName" class="text-xs font-semibold text-slate-200 max-w-[70px] sm:max-w-[110px] truncate whitespace-nowrap">Account</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition shrink-0"></i>
+          </button>
+
+          <!-- User Menu Dropdown -->
+          <div id="userMenuDropdown" class="hidden absolute right-0 mt-2 w-60 rounded-2xl glass-panel bg-[#0d1324] border border-slate-700 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div class="p-2.5 border-b border-slate-800">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Active Account</span>
+              </div>
+              <div id="userMenuFullName" class="text-sm font-bold text-white truncate">Guest User</div>
+              <div id="userMenuUsername" class="text-[11px] text-indigo-400 font-mono truncate">Not logged in</div>
+            </div>
+            <div class="py-1 space-y-0.5">
+              <button onclick="window.openAuthModal('login')" class="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-slate-800/80 flex items-center gap-2 transition">
+                <i data-lucide="log-in" class="w-4 h-4 text-cyan-400"></i>
+                <span id="menuSignInText">Sign In / Switch Account</span>
+              </button>
+              <button onclick="window.openAuthModal('register')" class="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-slate-800/80 flex items-center gap-2 transition">
+                <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
+                <span>Create New Account</span>
+              </button>
+              <button id="btnSignOutOption" onclick="window.handleSignOut()" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs text-rose-300 hover:bg-rose-500/10 flex items-center gap-2 transition">
+                <i data-lucide="log-out" class="w-4 h-4 text-rose-400"></i>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= TOP NAVIGATION TAB BAR ================= -->
+  <nav class="border-b border-slate-800 bg-[#070a13]/90 sticky top-16 z-30 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+      <!-- Main Navigation Tabs -->
+      <div class="flex items-center gap-1.5 sm:gap-2 py-2 overflow-x-auto">
+        <button id="navTabRoadmap" onclick="window.switchMainTab('roadmap')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm shrink-0">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>Study Roadmap</span>
+        </button>
+        <button id="navTabPdfReader" onclick="window.switchMainTab('pdf_reader')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/80 group shrink-0">
+          <i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i>
+          <span>PDF Reader &amp; Notes</span>
+        </button>
+        <button id="navTabCompanion" onclick="window.switchMainTab('companion')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/80 group shrink-0">
+          <i data-lucide="bot" class="w-4 h-4 text-cyan-400 group-hover:animate-bounce"></i>
+          <span>AI Study Companion</span>
+          <span class="hidden sm:inline px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30 font-mono">
+            qwen3.5:0.8b
+          </span>
+        </button>
+        <button id="navTabMemeFocus" onclick="window.switchMainTab('memefocus')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/80 group shrink-0">
+          <span id="navMemeFocusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <i data-lucide="flame" class="w-4 h-4 text-rose-400"></i>
+          <span>MemeFocus</span>
+        </button>
+      </div>
+
+      <!-- Gamification Summary Badge in Nav -->
+      <div class="flex items-center gap-2 sm:gap-3 py-2 shrink-0">
+        <div id="navXpBadge" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold font-mono">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+          <span id="navUserXpText">0 XP</span>
+        </div>
+        <div id="navLevelBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-bold font-mono">
+          <i data-lucide="award" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span id="navUserLevelText">Level 1</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Global Paste Quick Tip Banner -->
+  <div class="bg-indigo-950/40 border-b border-indigo-800/30 py-1.5 px-4 text-center text-xs text-indigo-300/90 flex items-center justify-center gap-2">
+    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>
+    <span><strong>Pro Tip:</strong> Take a screenshot of your video player (<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-white">Win+Shift+S</kbd> or <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-white">PrintScreen</kbd>) and press <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-white font-bold">Ctrl+V</kbd> anywhere on this page to instantly scan!</span>
+  </div>
+

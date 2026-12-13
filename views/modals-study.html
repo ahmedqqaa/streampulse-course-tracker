@@ -1,0 +1,527 @@
+  <!-- ================= MODAL 1: SCREENSHOT SCANNER & VERIFICATION ================= -->
+  <div id="modalScreenshot" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-slate-700/80 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
+      
+      <!-- Close Button -->
+      <button onclick="closeModal('modalScreenshot')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Modal Header -->
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white shadow-md shadow-indigo-500/25">
+          <i data-lucide="camera" class="w-5 h-5"></i>
+        </div>
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-lg font-bold text-white">Scan Video Screenshot</h3>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+              ⚡ Ollama Vision (qwen3.5:0.8b)
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500/15 text-orange-400 border border-orange-500/30">
+              🟠 VLC Media Player
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">
+              🔴 YouTube
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Works with screenshots from <strong>VLC Media Player</strong> (bottom time/slider) or <strong>YouTube</strong>. Press <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-white">Ctrl+V</kbd> anywhere to paste!</p>
+        </div>
+      </div>
+
+      <!-- Dropzone / Image Picker -->
+      <div id="dropzoneArea" class="border-2 border-dashed border-slate-700 hover:border-indigo-500/60 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition bg-slate-900/40 relative overflow-hidden group">
+        <input type="file" id="fileInput" accept="image/*" class="hidden" />
+        
+        <div id="dropzoneEmptyState" class="space-y-3">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center group-hover:scale-110 transition duration-200">
+            <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <span class="text-sm font-semibold text-slate-200 block">Click to upload screenshot or drag and drop</span>
+            <span class="text-xs text-slate-400 block mt-1">PNG, JPG, or WebP. Or press <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-white">Ctrl+V</kbd> to paste</span>
+          </div>
+        </div>
+
+        <!-- Preview & Laser Scan Animation -->
+        <div id="dropzonePreviewState" class="hidden relative max-h-80 rounded-xl overflow-hidden border border-slate-700 select-none">
+          <img id="previewImage" src="" alt="Screenshot Preview" class="w-full max-h-80 object-contain bg-black/60 cursor-crosshair select-none" draggable="false" title="Click or drag a box directly over your player toolbar to isolate it from Excel!" />
+          <div id="scannerLaser" class="scanner-laser hidden"></div>
+
+          <!-- Visual Crop Selection Overlay Box -->
+          <div id="cropSelectionBox" class="hidden absolute border-2 border-cyan-400 bg-cyan-500/15 pointer-events-none rounded transition-all shadow-[0_0_15px_rgba(6,182,212,0.4)] z-20">
+            <span id="cropSelectionLabel" class="absolute -top-6 left-0 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500 text-slate-950 uppercase tracking-wider shadow whitespace-nowrap">
+              🎯 Video Player Scan Area
+            </span>
+          </div>
+
+          <button id="btnRemoveImage" type="button" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-black text-white text-xs transition z-30">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="pinpointHint" class="hidden text-[11px] text-slate-400 mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-cyan-300">
+            <i data-lucide="crop" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span><strong>Click or drag a box</strong> over your player toolbar to isolate it from Excel / sheets!</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="playerTypeDetectedPill" class="hidden px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500/20 text-orange-400 border border-orange-500/30">
+              VLC Detected
+            </span>
+            <button type="button" id="btnIsolateVlcBar" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition flex items-center gap-1">
+              <span>🟠 Isolate VLC Bar</span>
+            </button>
+            <button type="button" id="btnClearCropSelection" class="hidden px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition">
+              ✖ Reset Box
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scanning Status Bar -->
+      <div id="scanningStatusCard" class="hidden p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 flex items-center justify-between text-xs text-indigo-200">
+        <div class="flex items-center gap-2.5">
+          <div class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+          <span id="scanningStatusText">Analyzing screenshot for video timestamps & chapters...</span>
+        </div>
+        <span id="scanMethodBadge" class="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-indigo-500/20 text-indigo-300">
+          AI Vision
+        </span>
+      </div>
+
+      <!-- Detection Review & Confirmation Form -->
+      <div id="scanResultsSection" class="space-y-4 pt-2 border-t border-slate-800">
+        
+        <!-- Target Course Selection -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Apply Progress To Course</label>
+          <select id="scanCourseSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Detected Current Timestamp -->
+          <div>
+            <label id="scanTimestampLabel" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+              Detected Timestamp (HH:MM:SS)
+            </label>
+            <div class="relative">
+              <input type="text" id="scanCurrentTimestamp" placeholder="04:15:20" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3.5 pr-10 py-2.5 text-sm font-mono font-bold text-cyan-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+              <div class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 pointer-events-none">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <span class="text-[11px] text-slate-500 mt-1 block">You can adjust this timestamp manually if needed.</span>
+            <!-- Quick Adjustment Buttons -->
+            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+              <span class="text-[10px] text-slate-500 uppercase font-semibold mr-0.5">Quick Adjust:</span>
+              <button type="button" onclick="window.quickAdjustScanMinutes(-15)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono border border-slate-700 transition">-15m</button>
+              <button type="button" onclick="window.quickAdjustScanMinutes(15)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] font-mono border border-slate-700 transition">+15m</button>
+              <button type="button" onclick="window.quickAdjustScanMinutes(30)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] font-mono border border-slate-700 transition">+30m</button>
+              <button type="button" onclick="window.quickAdjustScanMinutes(60)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-indigo-300 text-[11px] font-mono border border-slate-700 transition">+1h</button>
+            </div>
+          </div>
+
+          <!-- Calculated Delta Time Added Today -->
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
+            <span class="text-xs uppercase tracking-wider font-semibold text-slate-400">Time Added to Today</span>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="scanDeltaPreview" class="text-2xl font-extrabold font-mono text-emerald-400">+0h 00m</span>
+              <span class="text-xs text-slate-400">daily delta</span>
+            </div>
+            <span id="scanPreviousComparison" class="text-[11px] text-slate-400">Previous: 00:00:00</span>
+          </div>
+        </div>
+
+        <!-- Optional Session Note -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Session Note (Optional)</label>
+          <input type="text" id="scanSessionNote" placeholder="e.g. Completed Chapter 4 exercises & project" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+        <button type="button" onclick="closeModal('modalScreenshot')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-sm font-medium transition">
+          Cancel
+        </button>
+        <button id="btnSaveScreenshotProgress" type="button" class="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          <span>Save & Log Progress</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: IMPORT YOUTUBE VIDEO & CHAPTERS ================= -->
+  <div id="modalPasteChapters" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-slate-700/80 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 relative">
+      <button onclick="closeModal('modalPasteChapters')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-gradient-to-tr from-red-600 to-indigo-600 text-white shadow-md shadow-red-500/20">
+          <i data-lucide="youtube" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Import YouTube Video & Chapters</h3>
+          <p class="text-xs text-slate-400">Paste a YouTube video link to auto-fetch chapters, or paste description timestamps.</p>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="flex items-center gap-2 p-1 bg-slate-900 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button id="tabBtnFetchUrl" type="button" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white transition flex items-center justify-center gap-1.5">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>Fetch via YouTube Link</span>
+        </button>
+        <button id="tabBtnManualPaste" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span>Paste Timestamps Manually</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: FETCH VIA YOUTUBE LINK -->
+      <div id="sectionFetchUrl" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            YouTube Video URL
+          </label>
+          <div class="flex gap-2">
+            <input type="text" id="youtubeFetchUrlInput" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+            <button id="btnDoFetchYouTube" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-indigo-600 hover:from-red-500 hover:to-indigo-500 text-white font-semibold text-xs transition flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-red-500/20">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Fetch Chapters</span>
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-500 mt-1 block">Works with full course videos (10+ hours compilations, tutorials, playlists).</span>
+        </div>
+
+        <!-- Loading indicator -->
+        <div id="fetchLoadingIndicator" class="hidden p-4 rounded-xl bg-indigo-950/40 border border-indigo-500/30 flex items-center gap-3 text-xs text-indigo-200">
+          <div class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+          <span>Fetching video details, duration, and chapter milestones from YouTube...</span>
+        </div>
+
+        <!-- Result Preview Card -->
+        <div id="fetchResultCard" class="hidden p-4 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h4 id="fetchedVideoTitle" class="text-sm font-bold text-white truncate">Course Title</h4>
+              <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                <span>Duration: <strong id="fetchedVideoDuration" class="text-cyan-300 font-mono">00:00:00</strong></span>
+                <span>•</span>
+                <span id="fetchedChaptersCount" class="text-emerald-400 font-semibold">0 chapters found</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1 border-t border-slate-800">
+            <input type="checkbox" id="chkApplyFetchedMeta" checked class="rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 bg-slate-900" />
+            <span>Also update course title and total duration to match this video</span>
+          </label>
+
+          <!-- Chapters Scroll Preview -->
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Detected Chapters Preview:</div>
+            <div id="fetchedChaptersPreviewList" class="max-h-36 overflow-y-auto space-y-1 p-2 bg-slate-950/60 rounded-lg border border-slate-800 text-xs font-mono">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <button id="btnConfirmApplyFetched" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white font-semibold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Import These Chapters to Course</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: MANUAL DESCRIPTION PASTE -->
+      <div id="sectionManualPaste" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Paste Timestamps & Chapter Titles</label>
+          <textarea id="rawChaptersInput" rows="7" placeholder="00:00:00 - Introduction&#10;01:15:30 - Setup & Foundations&#10;03:45:00 - Core Architecture&#10;07:20:00 - Database & API&#10;10:15:00 - Deployment" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span id="chaptersPreviewCount">Found 0 chapters</span>
+          <button id="btnSampleChapters" type="button" class="text-indigo-400 hover:underline">Insert 10-Hour Sample Chapters</button>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <button onclick="closeModal('modalPasteChapters')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-sm font-medium transition">
+            Cancel
+          </button>
+          <button id="btnSaveImportedChapters" class="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Import Tasks</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: ADD / EDIT STUDY MATERIAL ================= -->
+  <div id="modalCourse" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-slate-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 relative">
+      <button onclick="closeModal('modalCourse')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="courseModalTitle" class="text-lg font-bold text-white">Add Study Material</h3>
+          <p class="text-xs text-slate-400">Track Video Courses, PDF / Textbooks, or General Study Goals.</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Study Type Switcher -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Study Type</label>
+          <input type="hidden" id="courseFormType" value="pdf" />
+          <div class="flex gap-2">
+            <button type="button" id="typeBtn_pdf" onclick="window.setCourseFormType('pdf')" class="flex-1 py-2 px-2.5 rounded-xl border border-indigo-500 bg-indigo-600/25 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>PDF / Book</span>
+            </button>
+            <button type="button" id="typeBtn_general" onclick="window.setCourseFormType('general')" class="flex-1 py-2 px-2.5 rounded-xl border border-slate-700/80 bg-slate-900/60 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>General Study</span>
+            </button>
+            <button type="button" id="typeBtn_video" onclick="window.setCourseFormType('video')" class="flex-1 py-2 px-2.5 rounded-xl border border-slate-700/80 bg-slate-900/60 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="youtube" class="w-3.5 h-3.5 text-red-400"></i>
+              <span>Video Course</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Title</label>
+          <input type="text" id="courseFormTitle" placeholder="e.g. Clean Code PDF, Linear Algebra Exam Prep, or Full Stack Course" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+
+        <!-- PDF / Book Specific Fields -->
+        <div id="courseFieldsPdf" class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Total Pages</label>
+              <input type="number" id="courseFormTotalPages" min="1" value="250" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Current Page</label>
+              <input type="number" id="courseFormCurrentPage" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Format / Category</label>
+            <input type="text" id="courseFormPdfSource" placeholder="PDF / Textbook / Research Paper" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+
+        <!-- General Study Fields -->
+        <div id="courseFieldsGeneral" class="hidden grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Target Study Hours (Optional)</label>
+            <input type="number" id="courseFormTargetHours" step="0.5" min="0" placeholder="10" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+            <span class="text-[10px] text-slate-500 mt-1 block">Leave 0 to track by checklist tasks</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Subject / Focus Tag</label>
+            <input type="text" id="courseFormGeneralSubject" placeholder="e.g. Math, Coding, Exam Prep" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+        </div>
+
+        <!-- Video Course Fields -->
+        <div id="courseFieldsVideo" class="hidden space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Total Duration</label>
+              <input type="text" id="courseFormDuration" placeholder="10:00:00 or 10h" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+              <span class="text-[11px] text-slate-500 mt-1 block">Format: HH:MM:SS or hours</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Platform</label>
+              <select id="courseFormPlatform" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+                <option value="YouTube">YouTube</option>
+                <option value="Downloaded / Local Player">Downloaded / Local Video</option>
+                <option value="Playlist">YouTube Playlist</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Current Watched Timestamp (Optional)</label>
+            <input type="text" id="courseFormCurrentProgress" placeholder="00:00:00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button id="btnDeleteCourse" type="button" class="hidden px-3 py-2 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 text-xs font-semibold transition">
+          Delete Material
+        </button>
+        <div class="flex items-center gap-3 ml-auto">
+          <button onclick="closeModal('modalCourse')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-sm font-medium transition">
+            Cancel
+          </button>
+          <button id="btnSaveCourseForm" class="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 4: POMODORO & STUDY SESSION TIMER ================= -->
+  <div id="modalTimer" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-slate-700/80 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative text-center">
+      <button onclick="closeModal('modalTimer')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div>
+        <h3 class="text-lg font-bold text-white">Focus &amp; Pomodoro Timer</h3>
+        <p class="text-xs text-slate-400">Track reading, practice, problem solving, or lectures and log directly to today.</p>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex items-center gap-1.5 p-1 bg-slate-900 rounded-xl border border-slate-800">
+        <button type="button" id="timerModePom25" onclick="window.setTimerMode('pomodoro', 25, 5)" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-600 text-white text-xs font-bold transition">25/5 Pomodoro</button>
+        <button type="button" id="timerModePom50" onclick="window.setTimerMode('pomodoro', 50, 10)" class="flex-1 py-1.5 px-2 rounded-lg text-slate-400 hover:text-white text-xs font-semibold transition">50/10 Deep Work</button>
+        <button type="button" id="timerModeStopwatch" onclick="window.setTimerMode('stopwatch', 25, 5)" class="flex-1 py-1.5 px-2 rounded-lg text-slate-400 hover:text-white text-xs font-semibold transition">Stopwatch</button>
+      </div>
+
+      <!-- Large Digital Timer Display -->
+      <div class="py-5 px-4 bg-slate-900/90 rounded-2xl border border-slate-800">
+        <div id="timerDigits" class="text-5xl font-mono font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 tracking-wider">
+          25:00:00
+        </div>
+        <div class="text-xs text-slate-400 mt-2 font-medium" id="timerStatusLabel">Timer Ready</div>
+      </div>
+
+      <!-- Timer Controls -->
+      <div class="flex items-center justify-center gap-3">
+        <button id="btnToggleTimer" class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span id="btnToggleTimerText">Start Timer</span>
+        </button>
+        <button id="btnResetTimer" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm font-semibold transition">
+          Reset
+        </button>
+      </div>
+
+      <!-- Activity Tag & Optional Pages Read -->
+      <div class="grid grid-cols-2 gap-3 text-left pt-2 border-t border-slate-800/80">
+        <div>
+          <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Activity Type</label>
+          <select id="timerStudyModeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="reading">Reading PDF / Book</option>
+            <option value="problem_solving">Problem Solving / Code</option>
+            <option value="note_taking">Note Taking</option>
+            <option value="revision">Exam Revision</option>
+            <option value="video">Video Lecture</option>
+            <option value="general">General Study</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Pages Read (Optional)</label>
+          <input type="number" id="timerPagesReadInput" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300" />
+        </div>
+      </div>
+
+      <!-- Log to Today Button -->
+      <div>
+        <button id="btnLogTimerSession" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold text-xs transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Save Focused Time to Today's Study Log</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 5: SETTINGS & BACKUP ================= -->
+  <div id="modalSettings" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel bg-[#0d1324] border border-slate-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-6 relative">
+      <button onclick="closeModal('modalSettings')" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Settings & Data Management</h3>
+          <p class="text-xs text-slate-400">Configure study targets, AI vision credentials, and data backups.</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Daily Goal Target -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Daily Study Goal (Hours)</label>
+          <input type="number" id="settingDailyGoal" step="0.5" min="0.5" max="24" value="2.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+
+        <!-- Gemini API Key (Optional) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Gemini Vision API Key (Optional)</label>
+            <span class="text-[11px] text-cyan-400">Ultra-High Accuracy</span>
+          </div>
+          <input type="password" id="settingGeminiApiKey" placeholder="AIzaSy..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          <p class="text-[11px] text-slate-500 mt-1">If provided, screenshots are analyzed with Google Gemini Vision. If left empty, local pattern OCR is used.</p>
+        </div>
+
+        <!-- Data Backup & Restore -->
+        <div class="pt-2 border-t border-slate-800 space-y-2">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Backup & Restore</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btnExportBackup" class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export JSON Backup</span>
+            </button>
+            <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Import Backup</span>
+              <input type="file" id="importFileInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Reset Sample Data -->
+        <div class="pt-2">
+          <button id="btnResetDemoData" class="text-xs text-rose-400 hover:text-rose-300 underline">
+            Reset All Progress to Clean 0%
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+        <button onclick="closeModal('modalSettings')" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-sm font-medium transition">
+          Cancel
+        </button>
+        <button id="btnSaveSettings" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md transition">
+          Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox Modal -->
+  <div id="modalLightbox" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4 cursor-pointer" onclick="closeModal('modalLightbox')">
+    <div class="max-w-4xl max-h-[90vh] relative">
+      <img id="lightboxImg" src="" alt="Screenshot" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl border border-slate-700" />
+      <div class="text-center text-xs text-slate-400 mt-2">Click anywhere to close</div>
+    </div>
+  </div>

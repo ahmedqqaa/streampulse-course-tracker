@@ -1,5 +1,5 @@
 /**
- * StreamPulse Ollama Local Vision Service & Video/PDF Screen Detection
+ * DeepStudy Ollama Local Vision Service & Video/PDF Screen Detection
  */
 
 function compute32x32GrayscaleGrid(canvas) {
@@ -196,7 +196,7 @@ const OllamaVisionService = {
         {
           role: 'system',
           content:
-            'You are a strict, skeptical visual study-activity classifier. Analyze ONLY what is clearly visible on screen right now. Classify PDF readers, textbooks, research papers, documentation, and technical books as activity_type: "READING" (or "FOCUSED_STUDY"), is_study_related: true. Classify coding, math, spreadsheet exercises, or problem sets as "PROBLEM_SOLVING", is_study_related: true. Classify active Obsidian/Notion/handwritten note-taking as "NOTE_TAKING", is_study_related: true. Classify VLC/YouTube playing an educational lecture as "EDUCATIONAL_VIDEO", is_study_related: true. Classify social media, YouTube homepages/shorts/entertainment, gaming, messaging, shopping, or unrelated browsing as "DISTRACTION", is_study_related: false. Classify blank desktops, lock screens, idle screens, or the StreamPulse Study Companion / Study Tracker app itself as "INACTIVE", is_study_related: false. If unsure what is on screen, use "UNKNOWN", is_study_related: false. Only set page_number if an explicit toolbar page fraction like "14 / 85" is clearly legible; otherwise set page_number: 0.' + courseHint + ' Return valid JSON matching schema.',
+            'You are a strict, skeptical visual study-activity classifier. Analyze ONLY what is clearly visible on screen right now. Classify PDF readers, textbooks, research papers, documentation, and technical books as activity_type: "READING" (or "FOCUSED_STUDY"), is_study_related: true. Classify coding, math, spreadsheet exercises, or problem sets as "PROBLEM_SOLVING", is_study_related: true. Classify active Obsidian/Notion/handwritten note-taking as "NOTE_TAKING", is_study_related: true. Classify VLC/YouTube playing an educational lecture as "EDUCATIONAL_VIDEO", is_study_related: true. Classify social media, YouTube homepages/shorts/entertainment, gaming, messaging, shopping, or unrelated browsing as "DISTRACTION", is_study_related: false. Classify blank desktops, lock screens, idle screens, or the DeepStudy / Study Companion / Study Tracker app itself as "INACTIVE", is_study_related: false. If unsure what is on screen, use "UNKNOWN", is_study_related: false. Only set page_number if an explicit toolbar page fraction like "14 / 85" is clearly legible; otherwise set page_number: 0.' + courseHint + ' Return valid JSON matching schema.',
         },
         {
           role: 'user',
@@ -231,8 +231,8 @@ const OllamaVisionService = {
     const evidence = Array.isArray(parsed.evidence) ? parsed.evidence : [String(parsed.evidence || 'Visual analysis')];
     const combinedContext = `${subject} ${topic} ${reason} ${evidence.join(' ')}`.toLowerCase();
 
-    // Self-screen check: viewing StreamPulse's own tracker UI is not active studying
-    const trackerSelfCues = ['streampulse', 'study companion', 'ai study monitor', 'memefocus', 'active course progress'];
+    // Self-screen check: viewing DeepStudy's own tracker UI is not active studying
+    const trackerSelfCues = ['deepstudy', 'streampulse', 'study companion', 'ai study monitor', 'memefocus', 'active course progress'];
     if (trackerSelfCues.some((kw) => combinedContext.includes(kw))) {
       activity = 'INACTIVE';
       isStudy = false;

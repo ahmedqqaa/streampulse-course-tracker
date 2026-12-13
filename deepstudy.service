@@ -1,12 +1,12 @@
 [Unit]
-Description=StreamPulse Course & Study Progress Tracker
+Description=DeepStudy Course & Study Progress Tracker
 After=network.target
 
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/opt/streampulse
-ExecStart=/usr/bin/node /opt/streampulse/server.js
+WorkingDirectory=/opt/deepstudy
+ExecStart=/usr/bin/node /opt/deepstudy/server.js
 Restart=always
 RestartSec=5
 Environment=PORT=3000

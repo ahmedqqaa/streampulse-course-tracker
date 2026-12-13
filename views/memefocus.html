@@ -1,0 +1,155 @@
+    <!-- ================= VIEW 3: MEMEFOCUS STUDIO & FOCUS WATCHDOG ================= -->
+    <div id="viewMemeFocus" class="space-y-6 hidden">
+      
+      <!-- Hero Banner & Live Controls -->
+      <section class="glass-panel rounded-2xl border border-rose-500/30 p-6 sm:p-7 space-y-6 bg-gradient-to-r from-slate-900/95 via-[#1a0d1c]/90 to-slate-900/95">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-600 via-orange-500 to-amber-400 flex items-center justify-center text-white shadow-lg shadow-rose-500/25 shrink-0">
+              <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">MemeFocus Lock-In Engine</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  Brainrot + Meme Roast
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Detects when you are not studying purely from your captured screen (AI distraction classification, screen-idle timeout, or tab switch), shows a grace countdown, and blasts memes until you lock back in.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.testMemeFocus(false)" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-md transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Test Meme Alert</span>
+            </button>
+            <button type="button" onclick="window.testMemeFocus(true)" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-orange-500 hover:from-rose-500 hover:to-orange-400 text-white font-extrabold text-xs shadow-lg shadow-rose-500/25 transition">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <span>Test Chaos Mode</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Trigger & Chaos Settings Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          
+          <!-- Core Mode Toggles -->
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <h3 class="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+              <i data-lucide="sliders" class="w-3.5 h-3.5 text-rose-400"></i>
+              <span>Core Behaviour</span>
+            </h3>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-200 font-semibold">Enable MemeFocus System</span>
+              <input type="checkbox" id="memeToggleEnabled" onchange="MemeFocusEngine.saveSettingsFromUI()" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-rose-500" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-rose-300 font-semibold">💥 Chaos Mode (Multi-Clip Quadrants)</span>
+              <input type="checkbox" id="memeToggleChaosMode" onchange="MemeFocusEngine.saveSettingsFromUI()" class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-rose-500" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-300">🔊 Play Video Sound &amp; Warning Beep</span>
+              <input type="checkbox" id="memeToggleSound" onchange="MemeFocusEngine.saveSettingsFromUI()" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-indigo-500" />
+            </label>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Grace Period (sec)</label>
+                <input type="number" id="memeGracePeriodInput" min="0" max="15" step="0.5" value="3" onchange="MemeFocusEngine.saveSettingsFromUI()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-white font-mono" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Chaos Clips Count</label>
+                <input type="number" id="memeChaosCountInput" min="2" max="4" value="3" onchange="MemeFocusEngine.saveSettingsFromUI()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-white font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Distraction Detectors -->
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <h3 class="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+              <i data-lucide="radar" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Auto-Detection Triggers</span>
+            </h3>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="memeToggleAiTrigger" onchange="MemeFocusEngine.saveSettingsFromUI()" checked class="w-4 h-4 mt-0.5 rounded bg-slate-800 border-slate-700 text-cyan-500" />
+              <div>
+                <span class="text-slate-200 font-semibold block">AI Screen Monitor Distractions</span>
+                <span class="text-[10px] text-slate-400">Auto-fires when Ollama sees social media, gaming, or non-study content</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="memeToggleIdleTrigger" onchange="MemeFocusEngine.saveSettingsFromUI()" checked class="w-4 h-4 mt-0.5 rounded bg-slate-800 border-slate-700 text-rose-500" />
+              <div>
+                <span class="text-slate-200 font-semibold block">Captured Screen Idle Watchdog (2m)</span>
+                <span class="text-[10px] text-slate-400">Triggers when captured screen stays completely frozen / inactive for 2 minutes</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="memeToggleTabSwitch" onchange="MemeFocusEngine.saveSettingsFromUI()" class="w-4 h-4 mt-0.5 rounded bg-slate-800 border-slate-700 text-amber-500" />
+              <div>
+                <span class="text-slate-200 font-semibold block">Tab-Switch Watchdog</span>
+                <span class="text-[10px] text-slate-400">Fires if you leave DeepStudy while Pomodoro / Focus Timer is running</span>
+              </div>
+            </label>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Clips Library & Custom Study Meme Maker -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Media Library (Built-in Brainrot Clips + Custom Uploads) -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Meme Clips &amp; Brainrot Library</h2>
+              <p class="text-xs text-slate-400">Hover to preview. Toggle which clips play or upload your own MP4/GIF/Meme images.</p>
+            </div>
+            <label class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition shadow-md">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Add Custom Clips</span>
+              <input type="file" id="memeCustomFileInput" multiple accept="video/*,image/*,audio/*" class="hidden" />
+            </label>
+          </div>
+
+          <div id="memeClipsLibraryGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Populated by MemeFocusEngine -->
+          </div>
+        </div>
+
+        <!-- Instant Custom Study Meme Maker -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-base sm:text-lg font-bold text-white">Study Meme Generator</h2>
+            <p class="text-xs text-slate-400">Create custom lock-in memes right now or let MemeFocus auto-roast you when slacking.</p>
+          </div>
+
+          <div class="space-y-3">
+            <input type="text" id="memeMakerTopInput" placeholder="TOP TEXT (e.g. ME: JUST CHECKING DISCORD)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white uppercase font-bold" />
+            <input type="text" id="memeMakerBottomInput" placeholder="BOTTOM TEXT (e.g. PDF STILL ON PAGE 1)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white uppercase font-bold" />
+            <button type="button" onclick="window.generateCustomMemeFromUI()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-extrabold text-xs shadow-md transition">
+              🎭 Make Meme Now
+            </button>
+            <img id="memeMakerPreviewImg" class="hidden w-full rounded-xl border border-slate-700 mt-2" alt="Generated study meme" />
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Session Meme Hall of Shame Gallery -->
+      <section class="glass-panel rounded-2xl border border-slate-800 p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Caught Slacking: Generated Memes Gallery</h2>
+            <p class="text-xs text-slate-400">Every time MemeFocus catches you not studying, your personalized roast meme is archived here.</p>
+          </div>
+          <span id="memeGalleryCount" class="text-xs font-mono text-rose-300 font-bold">0 generated</span>
+        </div>
+
+        <div id="memeFocusGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated by MemeFocusEngine -->
+        </div>
+      </section>
+
+    </div> <!-- END VIEW 3: MEMEFOCUS STUDIO -->
