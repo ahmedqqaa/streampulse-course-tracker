@@ -203,6 +203,9 @@ function updateCourseProgressBars() {
   setTxt('hubCourseTotalLabel', meta.totalFormatted);
   setTxt('hubCourseRemainingLabel', `${meta.remainingFormatted} remaining`);
   document.getElementById('btnHubSetPage')?.classList.toggle('hidden', meta.type !== COURSE_TYPES.PDF);
+  if (meta.type !== COURSE_TYPES.PDF || !state.aiMonitor?.isRunning) {
+    document.getElementById('hubLivePagesReadPill')?.classList.add('hidden');
+  }
 
   // 3. Today's Daily Goal Bar & Labels
   const todaySec = getTodayStudySeconds();

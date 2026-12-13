@@ -22,41 +22,32 @@ let warmOcrWorker = null;
 let warmOcrWorkerInitPromise = null;
 
 function serverExtractPdfPageInfo(rawText, expectedTotal = 0) {
-  if (!rawText) return { pageNumber: null, totalPages: null };
+  if (!rawText) return { pageNumber: null, totalPages: null, confidence: null };
   const cleaned = rawText
     .replace(/[|]/g, '/')
     .replace(/[oO](?=\d)|(?<=\d)[oO]/g, '0')
     .replace(/[lI](?=\d)|(?<=\d)[lI]/g, '1');
 
-  // 1. High-confidence fraction match: "14 / 85", "14 of 85", "14/85"
-  const fractionMatches = [...cleaned.matchAll(/\b(\d{1,4})\s*(?:\/|of)\s*(\d{1,4})\b/gi)];
+  // Strict match only: X / expectedTotal or Page X of expectedTotal (reject percentages, dates, decimals)
+  const fractionMatches = [...cleaned.matchAll(/(?:^|[^\d.])(\d{1,4})\s*(?:\/|\bof\b)\s*(\d{1,4})(?!\s*%)/gi)];
   for (const m of fractionMatches) {
     const p = parseInt(m[1], 10);
     const tot = parseInt(m[2], 10);
-    if (p >= 1 && tot >= 2 && p <= tot) {
-      if (!expectedTotal || Math.abs(tot - expectedTotal) <= 3) {
+    if (p < 1 || tot < 2 || p > tot) continue;
+    if (expectedTotal > 0) {
+      if (tot === expectedTotal) {
         return { pageNumber: p, totalPages: tot, confidence: 'high' };
       }
-    }
-  }
-  for (const m of fractionMatches) {
-    const p = parseInt(m[1], 10);
-    const tot = parseInt(m[2], 10);
-    if (p >= 1 && tot >= 5 && p <= tot && tot <= 5000) {
+      // Common dark-toolbar OCR lookalike (e.g. 85 -> 83/88): mark medium so client requires 2-frame match
+      if (Math.abs(tot - expectedTotal) <= 3 && String(tot).length === String(expectedTotal).length) {
+        return { pageNumber: p, totalPages: tot, confidence: 'medium' };
+      }
+    } else if (tot >= 5 && tot <= 5000) {
       return { pageNumber: p, totalPages: tot, confidence: 'medium' };
     }
   }
 
-  // 2. Explicit page keyword: "Page 14", "Pg 14", "p. 14"
-  const pageMatches = [...cleaned.matchAll(/\b(?:page|pg|p\.?)\s*(\d{1,4})\b/gi)];
-  for (const m of pageMatches) {
-    const p = parseInt(m[1], 10);
-    if (p >= 1 && (!expectedTotal || p <= expectedTotal)) {
-      return { pageNumber: p, totalPages: expectedTotal || null, confidence: 'medium' };
-    }
-  }
-
-  return { pageNumber: null, totalPages: null };
+  return { pageNumber: null, totalPages: null, confidence: null };
 }
 
 async function getWarmOcrWorker() {

@@ -196,7 +196,7 @@ const OllamaVisionService = {
         {
           role: 'system',
           content:
-            'You are a strict visual study-activity classifier. Analyze ONLY what is visible. Classify PDF readers, textbooks, research papers, documentation, articles, and e-books as activity_type: "READING" (or "FOCUSED_STUDY"), is_study_related: true, engagement: "ACTIVE". Classify coding, math, spreadsheets exercises, or quizzes as "PROBLEM_SOLVING". Classify Obsidian/Notion/notes as "NOTE_TAKING". Classify VLC Media Player or YouTube playing educational lectures/courses as "EDUCATIONAL_VIDEO", is_study_related: true. Only use "DISTRACTION" for social media, gaming, or non-study entertainment. Identify the exact academic subject and topic from titles/headings. When reading a PDF or document, extract visible page_number (integer, 0 if not visible) and total_pages (integer, 0 if not visible).' + courseHint + ' Return valid JSON matching schema.',
+            'You are a strict, skeptical visual study-activity classifier. Analyze ONLY what is clearly visible on screen right now. Classify PDF readers, textbooks, research papers, documentation, and technical books as activity_type: "READING" (or "FOCUSED_STUDY"), is_study_related: true. Classify coding, math, spreadsheet exercises, or problem sets as "PROBLEM_SOLVING", is_study_related: true. Classify active Obsidian/Notion/handwritten note-taking as "NOTE_TAKING", is_study_related: true. Classify VLC/YouTube playing an educational lecture as "EDUCATIONAL_VIDEO", is_study_related: true. Classify social media, YouTube homepages/shorts/entertainment, gaming, messaging, shopping, or unrelated browsing as "DISTRACTION", is_study_related: false. Classify blank desktops, lock screens, idle screens, or the StreamPulse Study Companion / Study Tracker app itself as "INACTIVE", is_study_related: false. If unsure what is on screen, use "UNKNOWN", is_study_related: false. Only set page_number if an explicit toolbar page fraction like "14 / 85" is clearly legible; otherwise set page_number: 0.' + courseHint + ' Return valid JSON matching schema.',
         },
         {
           role: 'user',
@@ -224,29 +224,22 @@ const OllamaVisionService = {
       activity = parsed.is_study_related ? 'FOCUSED_STUDY' : 'UNKNOWN';
     }
 
-    let subject = String(parsed.subject || 'General Study').trim();
-    let topic = String(parsed.topic || 'Active Session').trim();
-    let isStudy = typeof parsed.is_study_related === 'boolean' ? parsed.is_study_related : true;
+    let subject = String(parsed.subject || 'Unknown').trim();
+    let topic = String(parsed.topic || 'Unverified').trim();
+    let isStudy = typeof parsed.is_study_related === 'boolean' ? parsed.is_study_related : false;
     const reason = String(parsed.reason || '').trim();
     const evidence = Array.isArray(parsed.evidence) ? parsed.evidence : [String(parsed.evidence || 'Visual analysis')];
     const combinedContext = `${subject} ${topic} ${reason} ${evidence.join(' ')}`.toLowerCase();
 
-    // Safeguard for video lectures and PDF/document reading tools
-    const vlcCues = ['vlc', 'media player', 'mp4', 'mkv', 'lecture', 'tutorial', 'course', 'video'];
-    const readingCues = ['pdf', 'textbook', 'chapter', 'document', 'paper', 'article', 'book', 'acrobat', 'okular', 'evince', 'reader', 'documentation'];
-    const studyToolCues = ['excel', 'spreadsheet', 'vs code', 'notebook', 'obsidian', 'notion', 'anki', 'formula', 'code', 'exercise'];
+    // Self-screen check: viewing StreamPulse's own tracker UI is not active studying
+    const trackerSelfCues = ['streampulse', 'study companion', 'ai study monitor', 'memefocus', 'active course progress'];
+    if (trackerSelfCues.some((kw) => combinedContext.includes(kw))) {
+      activity = 'INACTIVE';
+      isStudy = false;
+    }
 
-    if (activity === 'DISTRACTION' || activity === 'UNKNOWN' || !isStudy) {
-      if (readingCues.some((kw) => combinedContext.includes(kw))) {
-        activity = 'READING';
-        isStudy = true;
-      } else if (vlcCues.some((kw) => combinedContext.includes(kw))) {
-        activity = 'EDUCATIONAL_VIDEO';
-        isStudy = true;
-      } else if (studyToolCues.some((kw) => combinedContext.includes(kw))) {
-        activity = 'FOCUSED_STUDY';
-        isStudy = true;
-      }
+    if (['DISTRACTION', 'BREAK', 'INACTIVE', 'UNKNOWN'].includes(activity)) {
+      isStudy = false;
     }
 
     const cleanTitle = (str) =>
@@ -271,8 +264,8 @@ const OllamaVisionService = {
       subject,
       topic,
       is_study_related: isStudy,
-      engagement: ['ACTIVE', 'PASSIVE'].includes(parsed.engagement) ? parsed.engagement : 'ACTIVE',
-      confidence: typeof parsed.confidence === 'number' ? Math.min(1, Math.max(0, parsed.confidence)) : 0.85,
+      engagement: ['ACTIVE', 'PASSIVE', 'UNKNOWN'].includes(parsed.engagement) ? parsed.engagement : 'UNKNOWN',
+      confidence: typeof parsed.confidence === 'number' ? Math.min(1, Math.max(0, parsed.confidence)) : 0.5,
       page_number: !isNaN(rawPage) && rawPage > 0 ? rawPage : 0,
       total_pages: !isNaN(rawTotalPages) && rawTotalPages > 0 ? rawTotalPages : 0,
       evidence,
@@ -434,9 +427,65 @@ async function checkMonitorScreenForVideoProgress(canvas) {
 }
 
 /**
- * Automatically detects the visible PDF page number from the shared monitor screen
- * using both high-precision toolbar OCR (Top & Bottom bars) and Ollama Vision metadata.
- * Updates active PDF page progress ("where I left off" & finished pages) & auto-completes chapters.
+ * Applies a confirmed PDF page bookmark update, auto-completes milestones up to that page,
+ * and updates Hub UI without fabricating pagesRead.
+ */
+function applyConfirmedPdfPage(activeCourse, newPage, showToastMsg = true) {
+  if (!activeCourse || activeCourse.type !== COURSE_TYPES.PDF) return;
+  const maxPages = Math.max(1, activeCourse.totalPages || 5000);
+  const clamped = Math.min(maxPages, Math.max(1, newPage));
+  const changed = activeCourse.currentPage !== clamped;
+
+  activeCourse.currentPage = clamped;
+  activeCourse.lastUpdated = new Date().toISOString();
+
+  let completedNewChapter = false;
+  if (Array.isArray(activeCourse.tasks)) {
+    activeCourse.tasks.forEach((task) => {
+      if (task.pageNumber > 0 && task.pageNumber <= clamped && !task.completed) {
+        task.completed = true;
+        task.completedAt = new Date().toISOString();
+        completedNewChapter = true;
+      }
+    });
+  }
+
+  // Track active dwell state for the current page (only pages >= 10s count as "pages done")
+  if (!state.aiMonitor.currentPageDwell || state.aiMonitor.currentPageDwell.page !== clamped) {
+    state.aiMonitor.currentPageDwell = { page: clamped, verifiedSec: 0 };
+  }
+
+  state.aiMonitor.latestDetectedPage = clamped;
+  const livePagePill = document.getElementById('hubLiveDetectedPagePill');
+  if (livePagePill) {
+    livePagePill.textContent = `📄 Page ${clamped} / ${maxPages}`;
+    livePagePill.classList.remove('hidden');
+  }
+
+  if (typeof updateCourseProgressBars === 'function') updateCourseProgressBars();
+  if (typeof renderActiveCourse === 'function') renderActiveCourse();
+  saveState();
+
+  if (showToastMsg && changed) {
+    const pct = Math.round((clamped / maxPages) * 100);
+    showToast(`📄 ${activeCourse.title}: Page ${clamped}/${maxPages} (${pct}%)${completedNewChapter ? ' • Milestone completed!' : ''}`, 'success');
+  }
+}
+
+window.confirmPendingPdfJump = function () {
+  const pending = state.aiMonitor?.pendingJumpPage;
+  const activeCourse = state.courses.find((c) => c.id === state.aiMonitor?.targetCourseId) || getActiveCourse();
+  document.getElementById('hubConfirmJumpPill')?.classList.add('hidden');
+  if (!pending || !activeCourse) return;
+  state.aiMonitor.pendingJumpPage = null;
+  state.aiMonitor.pdfPageHistory = [pending, pending];
+  applyConfirmedPdfPage(activeCourse, pending, true);
+};
+
+/**
+ * Automatically detects the visible PDF page number from narrow viewer chrome strips
+ * (or user-pinned OCR region) using adaptive light/dark Tesseract OCR with 2-frame
+ * stability confirmation. Never trusts raw LLM guesses to mutate page numbers.
  */
 async function checkMonitorScreenForPdfProgress(canvas, classification = null) {
   if (!canvas || canvas.width === 0 || canvas.height === 0) return;
@@ -451,17 +500,27 @@ async function checkMonitorScreenForPdfProgress(canvas, classification = null) {
   let highConfidence = false;
 
   try {
-    // 1. Check Server PDF OCR on Top 18% and Bottom 16% toolbar/page-number regions (supports dark & bright PDF viewers)
     const natW = canvas.width;
     const natH = canvas.height;
-    const strips = [
-      { x: 0, y: 0, w: natW, h: Math.floor(natH * 0.18) },
-      { x: 0, y: Math.max(0, natH - Math.floor(natH * 0.16)), w: natW, h: Math.floor(natH * 0.16) },
-    ];
+    const pinned = state.aiMonitor?.pdfOcrRegion;
+    const strips = pinned
+      ? [{
+          x: Math.max(0, Math.floor(pinned.x * natW)),
+          y: Math.max(0, Math.floor(pinned.y * natH)),
+          w: Math.max(20, Math.floor(pinned.w * natW)),
+          h: Math.max(14, Math.floor(pinned.h * natH)),
+        }]
+      : [
+          { x: 0, y: 0, w: natW, h: Math.max(18, Math.floor(natH * 0.09)) },
+          { x: 0, y: Math.max(0, natH - Math.max(18, Math.floor(natH * 0.08))), w: natW, h: Math.max(18, Math.floor(natH * 0.08)) },
+        ];
 
     for (const s of strips) {
-      for (const mode of ['contrast', 'binary']) {
-        const processedUrl = preprocessImageRegion(canvas, s.x, s.y, s.w, s.h, 2.8, mode);
+      const lum = getRegionAverageLuminance(canvas, s.x, s.y, s.w, s.h);
+      const modeOrder = lum < 120 ? ['invert_contrast', 'contrast'] : ['contrast', 'invert_contrast'];
+
+      for (const mode of modeOrder) {
+        const processedUrl = preprocessImageRegion(canvas, s.x, s.y, s.w, s.h, 3.5, mode);
         const ocrData = await fetch('/api/ai/ocr', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -470,7 +529,7 @@ async function checkMonitorScreenForPdfProgress(canvas, classification = null) {
 
         if (ocrData && ocrData.success && ocrData.pageNumber >= 1 && ocrData.pageNumber <= maxPages) {
           detectedPage = ocrData.pageNumber;
-          if (ocrData.confidence === 'high' || (ocrData.totalPages && Math.abs(ocrData.totalPages - maxPages) <= 2)) {
+          if (ocrData.confidence === 'high' && ocrData.totalPages === maxPages) {
             highConfidence = true;
             break;
           }
@@ -479,58 +538,41 @@ async function checkMonitorScreenForPdfProgress(canvas, classification = null) {
       if (highConfidence) break;
     }
 
-    // 2. Fallback or corroboration from Ollama Vision's page_number field
-    if (!detectedPage && classification && classification.page_number >= 1 && classification.page_number <= maxPages) {
-      detectedPage = classification.page_number;
-      if (classification.total_pages && Math.abs(classification.total_pages - maxPages) <= 2) {
-        highConfidence = true;
-      }
-    }
-
     if (!detectedPage || detectedPage < 1 || detectedPage > maxPages) return;
 
-    // Update live "currently viewing page" indicator in UI even if behind max reached
-    state.aiMonitor.latestDetectedPage = detectedPage;
-    const livePagePill = document.getElementById('hubLiveDetectedPagePill');
-    if (livePagePill) {
-      livePagePill.textContent = `📄 Page ${detectedPage} / ${maxPages}`;
-      livePagePill.classList.remove('hidden');
+    // 2-frame stability check: never mutate currentPage on a single noisy OCR read
+    if (!Array.isArray(state.aiMonitor.pdfPageHistory)) state.aiMonitor.pdfPageHistory = [];
+    state.aiMonitor.pdfPageHistory.push(detectedPage);
+    if (state.aiMonitor.pdfPageHistory.length > 2) state.aiMonitor.pdfPageHistory.shift();
+
+    const [prevRead, curRead] = state.aiMonitor.pdfPageHistory;
+    if (state.aiMonitor.pdfPageHistory.length < 2 || prevRead !== curRead) {
+      return;
     }
 
-    // Validation guard: Only advance stored currentPage forward cleanly (ignore spurious single-frame large jumps unless high-confidence fraction matched)
-    if (detectedPage <= currentPage) return;
-
-    const jumpSize = detectedPage - currentPage;
-    if (!highConfidence && jumpSize > 25) {
-      if (state.aiMonitor.pendingPdfPage === detectedPage) {
-        // Two consecutive frames confirmed the exact page -> safe to resume from there!
-        state.aiMonitor.pendingPdfPage = null;
-      } else {
-        state.aiMonitor.pendingPdfPage = detectedPage;
-        return;
+    // Confirmed by 2 consecutive frames
+    if (detectedPage === currentPage) {
+      document.getElementById('hubConfirmJumpPill')?.classList.add('hidden');
+      if (!state.aiMonitor.currentPageDwell || state.aiMonitor.currentPageDwell.page !== detectedPage) {
+        state.aiMonitor.currentPageDwell = { page: detectedPage, verifiedSec: 0 };
       }
-    }
-    state.aiMonitor.pendingPdfPage = null;
-
-    activeCourse.currentPage = detectedPage;
-    activeCourse.lastUpdated = new Date().toISOString();
-
-    let completedNewChapter = false;
-    if (Array.isArray(activeCourse.tasks)) {
-      activeCourse.tasks.forEach((task) => {
-        if (task.pageNumber > 0 && task.pageNumber <= detectedPage && !task.completed) {
-          task.completed = true;
-          task.completedAt = new Date().toISOString();
-          completedNewChapter = true;
-        }
-      });
+      return;
     }
 
-    if (typeof updateCourseProgressBars === 'function') updateCourseProgressBars();
-    if (typeof renderActiveCourse === 'function') renderActiveCourse();
-    saveState();
+    const jumpDistance = currentPage > 0 ? Math.abs(detectedPage - currentPage) : 0;
+    // Large jump (> 5 pages) when already tracking a page -> ask user to confirm instead of auto-corrupting
+    if (currentPage > 0 && jumpDistance > 5) {
+      state.aiMonitor.pendingJumpPage = detectedPage;
+      const jumpBtn = document.getElementById('hubConfirmJumpPill');
+      if (jumpBtn) {
+        jumpBtn.textContent = `Jump to p. ${detectedPage}?`;
+        jumpBtn.classList.remove('hidden');
+      }
+      return;
+    }
 
-    const pct = Math.round((detectedPage / maxPages) * 100);
-    showToast(`📄 ${activeCourse.title}: Page ${detectedPage}/${maxPages} (${pct}%)${completedNewChapter ? ' • Milestone completed!' : ''}`, 'success');
+    state.aiMonitor.pendingJumpPage = null;
+    document.getElementById('hubConfirmJumpPill')?.classList.add('hidden');
+    applyConfirmedPdfPage(activeCourse, detectedPage, true);
   } catch (err) {}
 }

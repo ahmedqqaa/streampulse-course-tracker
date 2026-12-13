@@ -126,16 +126,30 @@ window.startCompanionScreenSession = async function () {
   state.aiMonitor.focusedSec = 0;
   state.aiMonitor.idleSec = 0;
   state.aiMonitor.distractionSec = 0;
+  state.aiMonitor.unknownSec = 0;
+  state.aiMonitor.lastScreenMovementAt = Date.now();
   state.aiMonitor.sampleCount = 0;
   state.aiMonitor.aiInferenceCount = 0;
   state.aiMonitor.skippedCount = 0;
   state.aiMonitor.staticFrameCount = 0;
   state.aiMonitor.prev32Grid = null;
   state.aiMonitor.pendingPdfPage = null;
+  state.aiMonitor.pdfPageHistory = [];
+  state.aiMonitor.pendingJumpPage = null;
   state.aiMonitor.latestDetectedPage = null;
+  state.aiMonitor.verifiedPagesSet = new Set();
   const activeStartCourse = state.courses.find((c) => c.id === state.aiMonitor.targetCourseId) || getActiveCourse();
   state.aiMonitor.sessionInitialPage = activeStartCourse?.currentPage || 0;
+  state.aiMonitor.currentPageDwell = (activeStartCourse?.type === COURSE_TYPES.PDF && activeStartCourse.currentPage > 0)
+    ? { page: activeStartCourse.currentPage, verifiedSec: 0 }
+    : null;
   document.getElementById('hubLiveDetectedPagePill')?.classList.add('hidden');
+  document.getElementById('hubConfirmJumpPill')?.classList.add('hidden');
+  const pagesReadPill = document.getElementById('hubLivePagesReadPill');
+  if (pagesReadPill) {
+    pagesReadPill.textContent = '✓ +0 pages done';
+    pagesReadPill.classList.toggle('hidden', activeStartCourse?.type !== COURSE_TYPES.PDF);
+  }
   state.aiMonitor.detectedTopics = new Set();
   state.aiMonitor.detectedSubjects = new Set();
   state.aiMonitor.activityBreakdown = {
@@ -194,36 +208,77 @@ window.startCompanionScreenSession = async function () {
     const cur = state.studyCompanion.currentSession;
     if (cur) cur.totalDurationSec += deltaSec;
 
-    const currentActivity = state.aiMonitor.lastResult?.activity_type;
-    const isStudy = state.aiMonitor.lastResult?.is_study_related !== false;
+    const currentResult = state.aiMonitor.lastResult;
+    const currentActivity = currentResult?.activity_type;
+    const isStudy = currentResult?.is_study_related === true;
+    const webcamActive = typeof MemeFocusEngine !== 'undefined' && !!MemeFocusEngine.webcamStream;
+    const webcamAway = webcamActive && (MemeFocusEngine.webcamAwayStreak || 0) >= 3;
+    const idleTimeoutMs = 120000;
+    const isStaticIdle = !webcamActive && currentResult && isStudy && (now - (state.aiMonitor.lastScreenMovementAt || now)) >= idleTimeoutMs;
 
-    if (currentActivity) {
-      state.aiMonitor.activityBreakdown[currentActivity] = (state.aiMonitor.activityBreakdown[currentActivity] || 0) + deltaSec;
+    if (isStaticIdle && currentActivity !== 'INACTIVE') {
+      currentResult.activity_type = 'INACTIVE';
+      currentResult.is_study_related = false;
+      currentResult.reason = 'No screen activity detected for 2m — Idle';
+      updateAiLiveClassificationUI(currentResult);
     }
 
-    if (currentActivity === 'DISTRACTION' || (!isStudy && currentActivity)) {
-      state.aiMonitor.distractionSec += deltaSec;
+    const effActivity = state.aiMonitor.lastResult?.activity_type;
+    const effIsStudy = state.aiMonitor.lastResult?.is_study_related === true;
+
+    if (effActivity) {
+      state.aiMonitor.activityBreakdown[effActivity] = (state.aiMonitor.activityBreakdown[effActivity] || 0) + deltaSec;
+    }
+
+    if (!state.aiMonitor.lastResult || effActivity === 'UNKNOWN') {
+      state.aiMonitor.unknownSec = (state.aiMonitor.unknownSec || 0) + deltaSec;
+      if (cur) cur.unknownSec = (cur.unknownSec || 0) + deltaSec;
+    } else if (effActivity === 'DISTRACTION' || !effIsStudy) {
+      if (effActivity === 'BREAK' || effActivity === 'INACTIVE') {
+        state.aiMonitor.idleSec += deltaSec;
+        if (cur) {
+          if (effActivity === 'BREAK') cur.breakSec = (cur.breakSec || 0) + deltaSec;
+          else cur.unknownSec = (cur.unknownSec || 0) + deltaSec;
+        }
+      } else {
+        state.aiMonitor.distractionSec += deltaSec;
+        state.aiMonitor.idleSec += deltaSec;
+        if (cur) cur.distractionSec += deltaSec;
+      }
+    } else if (webcamAway) {
       state.aiMonitor.idleSec += deltaSec;
-      if (cur) cur.distractionSec += deltaSec;
-    } else if (currentActivity === 'BREAK') {
-      state.aiMonitor.idleSec += deltaSec;
-      if (cur) cur.breakSec += deltaSec;
-    } else if (currentActivity === 'INACTIVE') {
-      state.aiMonitor.idleSec += deltaSec;
-      if (cur) cur.unknownSec += deltaSec;
+      if (cur) cur.unknownSec = (cur.unknownSec || 0) + deltaSec;
     } else {
       state.aiMonitor.focusedSec += deltaSec;
       if (cur) {
         cur.focusedSec += deltaSec;
-        if (currentActivity === 'EDUCATIONAL_VIDEO') cur.educationalVideoSec = (cur.educationalVideoSec || 0) + deltaSec;
-        else if (currentActivity === 'PROBLEM_SOLVING') cur.problemSolvingSec = (cur.problemSolvingSec || 0) + deltaSec;
-        else if (currentActivity === 'NOTE_TAKING') cur.noteTakingSec = (cur.noteTakingSec || 0) + deltaSec;
-        else if (currentActivity === 'READING') cur.readingSec = (cur.readingSec || 0) + deltaSec;
+        if (effActivity === 'EDUCATIONAL_VIDEO') cur.educationalVideoSec = (cur.educationalVideoSec || 0) + deltaSec;
+        else if (effActivity === 'PROBLEM_SOLVING') cur.problemSolvingSec = (cur.problemSolvingSec || 0) + deltaSec;
+        else if (effActivity === 'NOTE_TAKING') cur.noteTakingSec = (cur.noteTakingSec || 0) + deltaSec;
+        else if (effActivity === 'READING') cur.readingSec = (cur.readingSec || 0) + deltaSec;
+      }
+
+      // Accumulate verified reading dwell time on current PDF page (>= 10s required to count as "page done")
+      const activeTarget = state.courses.find((c) => c.id === state.aiMonitor.targetCourseId) || getActiveCourse();
+      if (activeTarget?.type === COURSE_TYPES.PDF && state.aiMonitor.currentPageDwell?.page >= 1) {
+        state.aiMonitor.currentPageDwell.verifiedSec += deltaSec;
+        if (state.aiMonitor.currentPageDwell.verifiedSec >= 10) {
+          if (!state.aiMonitor.verifiedPagesSet) state.aiMonitor.verifiedPagesSet = new Set();
+          const prevCount = state.aiMonitor.verifiedPagesSet.size;
+          state.aiMonitor.verifiedPagesSet.add(state.aiMonitor.currentPageDwell.page);
+          if (state.aiMonitor.verifiedPagesSet.size !== prevCount) {
+            const pagesPill = document.getElementById('hubLivePagesReadPill');
+            if (pagesPill) {
+              const n = state.aiMonitor.verifiedPagesSet.size;
+              pagesPill.textContent = `✓ +${n} page${n !== 1 ? 's' : ''} done`;
+            }
+          }
+        }
       }
     }
 
     const curTopic = state.aiMonitor.lastResult?.topic;
-    if (curTopic && curTopic !== 'Ready' && curTopic !== 'Active Session') {
+    if (curTopic && curTopic !== 'Ready' && curTopic !== 'Active Session' && curTopic !== 'Unverified') {
       const topicKey = curTopic.toLowerCase().trim();
       if (state.studyCompanion.topics[topicKey]) {
         state.studyCompanion.topics[topicKey].studySeconds = (state.studyCompanion.topics[topicKey].studySeconds || 0) + deltaSec;
@@ -234,8 +289,8 @@ window.startCompanionScreenSession = async function () {
       awardCompanionXp(10, '5 Minutes of Deep Study Focus');
     }
 
-    const isFocused = currentActivity !== 'DISTRACTION' && currentActivity !== 'BREAK' && currentActivity !== 'INACTIVE' && isStudy;
-    if (isFocused && typeof updateCourseProgressBars === 'function') {
+    const isFocusedTick = !!state.aiMonitor.lastResult && effIsStudy && !webcamAway && effActivity !== 'DISTRACTION' && effActivity !== 'BREAK' && effActivity !== 'INACTIVE' && effActivity !== 'UNKNOWN';
+    if (isFocusedTick && typeof updateCourseProgressBars === 'function') {
       updateCourseProgressBars();
     }
 
@@ -393,7 +448,12 @@ async function sampleCompanionScreenFrame(isImmediate = false) {
 
   if (!shouldRunInference && currentGrid && prevGrid) {
     diffRatio = calculateGridDifference(currentGrid, prevGrid);
+    if (diffRatio >= 0.004) {
+      state.aiMonitor.lastScreenMovementAt = Date.now();
+    }
     shouldRunInference = diffRatio >= threshold || timeSinceAi >= heartbeatMs;
+  } else if (shouldRunInference) {
+    state.aiMonitor.lastScreenMovementAt = Date.now();
   }
 
   const targetCourse = state.courses.find((c) => c.id === state.aiMonitor?.targetCourseId) || getActiveCourse();
@@ -403,8 +463,8 @@ async function sampleCompanionScreenFrame(isImmediate = false) {
     state.aiMonitor.staticFrameCount = (state.aiMonitor.staticFrameCount || 0) + 1;
     const pct = Math.round(diffRatio * 100);
 
-    // Even a small page scroll/turn (>=1%) in a PDF viewer triggers fast ~60ms PDF page OCR!
-    if (targetCourse?.type === COURSE_TYPES.PDF && diffRatio >= 0.01) {
+    // Even a small page scroll/turn (>=0.8%) in a PDF viewer triggers fast ~60ms PDF page OCR!
+    if (targetCourse?.type === COURSE_TYPES.PDF && diffRatio >= 0.008) {
       state.aiMonitor.prev32Grid = currentGrid;
       checkMonitorScreenForPdfProgress(canvas, state.aiMonitor.lastResult);
     }
@@ -541,10 +601,13 @@ function updateCompanionLiveMetricsDisplay() {
   const total = state.aiMonitor.totalElapsedSec;
   const focused = state.aiMonitor.focusedSec;
   const idle = state.aiMonitor.idleSec;
+  const unknown = state.aiMonitor.unknownSec || 0;
   const video = state.aiMonitor.activityBreakdown.EDUCATIONAL_VIDEO || 0;
   const problem = state.aiMonitor.activityBreakdown.PROBLEM_SOLVING || 0;
   const distraction = state.aiMonitor.distractionSec;
-  const effPct = total > 0 ? Math.min(100, Math.round((focused / total) * 100)) : 100;
+  const verifiedTotal = focused + idle + unknown;
+  const hasAiCheck = (state.aiMonitor.aiInferenceCount || 0) > 0 && verifiedTotal > 0;
+  const effPct = hasAiCheck ? Math.min(100, Math.round((focused / verifiedTotal) * 100)) : null;
 
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setTxt('hubTotalTime', formatSeconds(total));
@@ -552,27 +615,29 @@ function updateCompanionLiveMetricsDisplay() {
   setTxt('hubVideoTime', formatSeconds(video));
   setTxt('hubProblemSolvingTime', formatSeconds(problem));
   setTxt('hubDistractionTime', formatSeconds(distraction));
-  setTxt('hubEfficiencyScore', `${effPct}%`);
+  setTxt('hubEfficiencyScore', effPct === null ? '--%' : `${effPct}%`);
 
   const effBarEl = document.getElementById('hubEfficiencyBar');
-  if (effBarEl) effBarEl.style.width = `${effPct}%`;
+  if (effBarEl) effBarEl.style.width = `${effPct === null ? 0 : effPct}%`;
   const effLabelEl = document.getElementById('hubEfficiencyLabel');
   if (effLabelEl) {
-    effLabelEl.textContent = effPct >= 85
-      ? `🔥 ${effPct}% Focused Study Ratio (Elite)`
+    effLabelEl.textContent = effPct === null
+      ? (state.aiMonitor.isRunning ? '⏳ Awaiting first AI verification...' : 'Idle — Start monitoring to measure real focus')
+      : effPct >= 85
+      ? `🔥 ${effPct}% Verified Focus Ratio (Elite)`
       : effPct >= 70
-      ? `⚡ ${effPct}% Focused Study Ratio (Solid Focus)`
-      : `💡 ${effPct}% Focused Study Ratio (Distractions Detected)`;
+      ? `⚡ ${effPct}% Verified Focus Ratio (Solid Focus)`
+      : `💡 ${effPct}% Verified Focus Ratio (Idle / Distractions Detected)`;
   }
 
   // Modal metrics
   setTxt('aiLiveTotalTime', formatSeconds(total));
   setTxt('aiLiveFocusedTime', formatSeconds(focused));
   setTxt('aiLiveIdleTime', formatSeconds(idle));
-  setTxt('aiLiveEfficiencyScore', `${effPct}%`);
+  setTxt('aiLiveEfficiencyScore', effPct === null ? '--%' : `${effPct}%`);
   const mBar = document.getElementById('aiLiveEfficiencyBar');
-  if (mBar) mBar.style.width = `${effPct}%`;
-  setTxt('aiLiveEfficiencyLabel', `${effPct}% Focus`);
+  if (mBar) mBar.style.width = `${effPct === null ? 0 : effPct}%`;
+  setTxt('aiLiveEfficiencyLabel', effPct === null ? '--% Focus' : `${effPct}% Focus`);
 }
 
 window.toggleCompanionPause = function () {
@@ -621,7 +686,8 @@ window.finishCompanionSession = async function () {
 
   const totalSec = state.aiMonitor.totalElapsedSec;
   const focusedSec = state.aiMonitor.focusedSec;
-  const effPct = totalSec > 0 ? Math.min(100, Math.round((focusedSec / totalSec) * 100)) : 100;
+  const verifiedTotal = focusedSec + (state.aiMonitor.idleSec || 0) + (state.aiMonitor.unknownSec || 0);
+  const effPct = verifiedTotal > 0 ? Math.min(100, Math.round((focusedSec / verifiedTotal) * 100)) : 0;
 
   const cur = state.studyCompanion.currentSession;
   if (cur) {
@@ -645,8 +711,9 @@ window.finishCompanionSession = async function () {
         ? 'reading'
         : 'general';
 
+      // Only count pages genuinely dwelled on (>= 10s focused), never unverified page jumps
       const pagesRead = activeCourse?.type === COURSE_TYPES.PDF
-        ? Math.max(0, (activeCourse.currentPage || 0) - (state.aiMonitor.sessionInitialPage || 0))
+        ? (state.aiMonitor.verifiedPagesSet?.size || 0)
         : 0;
 
       logStudySession({
@@ -655,17 +722,21 @@ window.finishCompanionSession = async function () {
         pagesRead,
         method: 'ai_study_companion',
         studyMode: dominantMode,
-        notes: `AI Study Companion: ${effPct}% Focus (${formatDurationHuman(focusedSec)} studied${pagesRead > 0 ? ` • +${pagesRead} pages` : ''})`,
+        notes: `AI Study Companion: ${effPct}% Focus (${formatDurationHuman(focusedSec)} studied${pagesRead > 0 ? ` • +${pagesRead} verified pages` : ''})`,
       });
 
       awardCompanionXp(25, 'Completed Study Session');
-      if (effPct >= 85) awardCompanionXp(20, 'Elite Focus Bonus (85%+ Focus)');
+      if (effPct >= 85 && focusedSec >= 300) awardCompanionXp(20, 'Elite Focus Bonus (85%+ Focus)');
     }
   }
 
-  // Zero out live counter before saving & rendering so getTodayStudySeconds doesn't double add
+  // Zero out live counters before saving & rendering so getTodayStudySeconds doesn't double add
   state.aiMonitor.focusedSec = 0;
   state.aiMonitor.totalElapsedSec = 0;
+  state.aiMonitor.unknownSec = 0;
+  state.aiMonitor.aiInferenceCount = 0;
+  state.aiMonitor.pendingJumpPage = null;
+  document.getElementById('hubConfirmJumpPill')?.classList.add('hidden');
 
   if (typeof MemeFocusEngine !== 'undefined' && MemeFocusEngine.lastContext?.source === 'AI Study Monitor') {
     MemeFocusEngine.markFocused();
@@ -738,8 +809,8 @@ function updateAiLiveClassificationUI(result) {
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setTxt('hubSubjectTag', result.subject || 'General Study');
   setTxt('hubTopicTag', result.topic || 'Active');
-  setTxt('hubEngagementPill', `ENGAGEMENT: ${result.engagement || 'ACTIVE'}`);
-  setTxt('hubConfidencePill', `CONFIDENCE: ${Math.round((result.confidence || 0.85) * 100)}%`);
+  setTxt('hubEngagementPill', `ENGAGEMENT: ${result.engagement || 'UNKNOWN'}`);
+  setTxt('hubConfidencePill', `CONFIDENCE: ${result.confidence != null ? Math.round(result.confidence * 100) + '%' : 'N/A'}`);
   setTxt('aiLiveSubjectPill', result.subject || 'Study');
   setTxt('aiLiveTopicPill', result.topic || 'Active');
 

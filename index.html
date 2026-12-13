@@ -699,14 +699,14 @@
 
           <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
             <span class="text-[10px] uppercase font-bold text-amber-400 block tracking-wider">Study Efficiency</span>
-            <span id="hubEfficiencyScore" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300">100%</span>
+            <span id="hubEfficiencyScore" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300">--%</span>
           </div>
         </div>
 
         <!-- Live Efficiency Ratio Bar -->
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs text-slate-400">
-            <span id="hubEfficiencyLabel" class="font-medium text-emerald-400">🔥 100% Focused Study Ratio</span>
+            <span id="hubEfficiencyLabel" class="font-medium text-slate-400">Idle — Start monitoring to measure real focus</span>
             <span class="text-[11px] text-slate-500">Formula: Focused Study Time / Total Session Time × 100</span>
           </div>
           <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800">
@@ -728,6 +728,8 @@
             </div>
             <div class="flex items-center gap-2 sm:gap-3 text-xs font-mono flex-wrap">
               <span id="hubLiveDetectedPagePill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">📄 Page --</span>
+              <span id="hubLivePagesReadPill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ +0 pages done</span>
+              <button type="button" onclick="window.confirmPendingPdfJump()" id="hubConfirmJumpPill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/50 hover:bg-amber-500/40 transition">Jump to p. --?</button>
               <span id="hubCourseWatchedLabel" class="text-indigo-300 font-bold">00:00:00 Watched</span>
               <span class="text-slate-600">/</span>
               <span id="hubCourseTotalLabel" class="text-slate-400">10:00:00</span>
@@ -2356,7 +2358,7 @@
 
           <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
             <span class="text-[10px] uppercase font-bold text-cyan-400 block">Efficiency</span>
-            <span id="aiLiveEfficiencyScore" class="text-xl sm:text-2xl font-mono font-extrabold text-cyan-300">100%</span>
+            <span id="aiLiveEfficiencyScore" class="text-xl sm:text-2xl font-mono font-extrabold text-cyan-300">--%</span>
           </div>
         </div>
 
@@ -2869,15 +2871,15 @@
   <canvas id="companionCaptureCanvas" style="display:none;"></canvas>
 
   <!-- Modular Application Scripts -->
-  <script src="js/utils.js?v=3.2.0"></script>
-  <script src="js/store.js?v=3.2.0"></script>
-  <script src="js/auth.js?v=3.2.0"></script>
-  <script src="js/ocr.js?v=3.2.0"></script>
-  <script src="js/vision.js?v=3.2.0"></script>
-  <script src="js/memeFocus.js?v=3.2.0"></script>
-  <script src="js/companion.js?v=3.2.0"></script>
-  <script src="js/studyTools.js?v=3.2.0"></script>
-  <script src="js/render.js?v=3.2.0"></script>
-  <script src="js/main.js?v=3.2.0"></script>
+  <script src="js/utils.js?v=3.3.0"></script>
+  <script src="js/store.js?v=3.3.0"></script>
+  <script src="js/auth.js?v=3.3.0"></script>
+  <script src="js/ocr.js?v=3.3.0"></script>
+  <script src="js/vision.js?v=3.3.0"></script>
+  <script src="js/memeFocus.js?v=3.3.0"></script>
+  <script src="js/companion.js?v=3.3.0"></script>
+  <script src="js/studyTools.js?v=3.3.0"></script>
+  <script src="js/render.js?v=3.3.0"></script>
+  <script src="js/main.js?v=3.3.0"></script>
 </body>
 </html>
