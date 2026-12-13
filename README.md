@@ -1,88 +1,55 @@
-# 🚀 StreamPulse — YouTube Course & Daily Study Progress Tracker
+# DeepStudy — Multi-Modal Study & Focus Suite
 
-A sleek, modern developer dashboard for tracking your study progress across **10+ hour compiled YouTube courses**, calculating your **daily study hours** automatically from screenshot progress deltas, and managing **chapter milestones and completed tasks**.
-
----
-
-## 🌟 Key Features
-
-1. **🔐 Multi-User Accounts & Isolated Storage**:
-   - Register free accounts directly from the top-right profile button.
-   - **100% Isolated Data**: Each user's courses, tasks, and daily study hours are stored in their own dedicated JSON file (`data/users/<username>.json`) on disk.
-   - **Dual-Layer Auto-Save**: Always saves to your local browser storage (`localStorage`) AND syncs with the disk server — your data is 100% safe even if you reboot, clear caches, or turn off the server!
-   - Newly created accounts always start cleanly at 0% progress.
-
-2. **🧠 Local AI Study Companion (`qwen3.5:0.8b`)**:
-   - **100% Offline & Private Screen Classifier**: Zero cloud calls. Screen frames are analyzed directly on your CPU via Ollama (`qwen3.5:0.8b`).
-   - **4-Core CPU / 8GB RAM Optimization**:
-     - Strict **single-request queue lock** ensuring no CPU choking or browser freezing.
-     - **32x32 Grayscale Grid change detection**: Skips AI inference when screen change is < 5%, saving CPU cycles while keeping a 60-second heartbeat.
-     - **Adaptive Frame Downscaling**: Resizes offscreen canvas to max 1024px with 0.75 JPEG compression.
-   - **Visual Activity Classification**:
-     - Classifies `FOCUSED_STUDY`, `EDUCATIONAL_VIDEO`, `NOTE_TAKING`, `PROBLEM_SOLVING`, `DISTRACTION`, `BREAK`, or `INACTIVE`.
-     - Detects academic subject, specific topic, engagement (`ACTIVE` / `PASSIVE`), and concrete visual evidence.
-     - Real-time **Distraction Warning**: Alerts you gently when non-study activity is detected so you can maintain your streak.
-   - **Local Proxy & Cross-Origin Configuration**:
-     - When using the local Node server (`node server.js`), all requests route through `/api/ai/*` directly to `127.0.0.1:11434`.
-     - When accessed directly or across LAN, allow the origin in Ollama:
-       ```bash
-       OLLAMA_ORIGINS="http://localhost:3000,http://127.0.0.1:3000" ollama serve
-       ```
-   - **One-Click Auto-Save**: Saves verified learning hours to today's study log and updates course milestone roadmaps.
-
-3. **📸 Screenshot Progress Delta Scanner**:
-   - Upload any screenshot from YouTube or **VLC Media Player** (bottom bar).
-   - Automatically detects current timestamp (e.g. `04:15:20`).
-   - Calculates the exact **delta time** added to today's study hours (e.g. `Previous: 01:45:00` → `Current: 04:15:20` = `+2h 30m` studied today!).
-   - **Global Paste (Ctrl+V)**: While watching your course, take a screenshot (`Win+Shift+S` or `PrintScreen`), click on the web page, and press `Ctrl+V` to immediately scan!
-   - Built-in multi-region cropping, 3x contrast binarization, local Tesseract OCR, and interactive pinpoint click-to-scan.
-
-3. **⏱️ Daily Study Hours & Analytics**:
-   - **Today's Hours Ring**: Real-time comparison against your daily goal (e.g. 2.5 hrs/day).
-   - **7-Day Interactive Chart**: Visual bar chart breakdown of your daily study hours.
-   - **Daily Streak Tracker**: Keeps track of consecutive study days (`🔥 5 Days Streak`).
-   - **Lifetime Stats**: Total hours watched, daily average, and completed tasks count.
-
-4. **🎯 10+ Hour Compiled Course & Task Roadmap**:
-   - Tailored specifically for long compilations (e.g. 10-15 hour mega-courses).
-   - **Auto-Fetch YouTube Video & Chapters**: Paste any YouTube link (e.g. `https://youtube.com/watch?v=...`) to automatically pull title, total duration, and all chapters!
-   - **Auto-Chapter Importer**: Copy and paste timestamps from the video description (e.g. `00:00 Intro`, `01:15 Basics`, `04:30 Core Architecture`) and it automatically creates interactive task milestones!
-   - As your course progress moves forward, all tasks up to that timestamp are **automatically checked off as Completed** with celebratory confetti!
-
-5. **🌐 Cross-Device LAN Access (From WSL)**:
-   - Access from your phone, laptop, or any PC on your local Wi-Fi.
-   - Automatic Windows port forwarding script provided: `allow-lan-access.bat`.
+**DeepStudy** is a synchronized **Web Dashboard** + **Native C++20 / Qt6 Desktop Application** (Linux & Windows) built for tracking compiled **video courses**, **PDF textbooks/notes**, and **general focus sessions** with offline screen intelligence and **100% camera-free MemeFocus screen accountability**.
 
 ---
 
-## 🚀 How to Run the Website
+## Core Capabilities
 
-### Method 1: Dual HTTP & HTTPS Server (Recommended)
-Run:
+1. **Native C++20 / Qt6 Desktop App (`desktop/`)**:
+   - **Cross-Platform Linux & Windows**: Built with CMake, C++20, and Qt6 (`Widgets`, `Pdf`/`PdfWidgets`, `Charts`, `Multimedia`, `Concurrent`, `Network`, `Svg`). See [desktop/BUILD_WINDOWS.md](desktop/BUILD_WINDOWS.md) for MSVC / MinGW64 + vcpkg Windows builds.
+   - **Built-In PDF Reader (`PdfWorkspaceView`)**: Open and read PDFs directly inside DeepStudy with `QPdfDocument` + `QPdfView`, automatic bookmark resumption, synchronized study timer, and one-click session logging.
+   - **In-Process Native OCR (`NativeOcrEngine` + `ScreenshotOcrDialog`)**: Extracts page counters and player timestamps via Leptonica/Tesseract with adaptive luminance inversion for dark PDF toolbars.
+   - **Native Desktop Screen Capture (`CompanionMonitor`)**: Uses Qt screen grabbing (`QScreen::grabWindow`) + `32x32` motion delta checks + Ollama vision classification (`qwen3.5:0.8b`), 2-frame PDF stability gating, `>5` page jump confirmation, `>=10s` per-page dwell verification, and `--%` until the first AI verification completes.
+
+2. **100% Camera-Free MemeFocus Accountability (`MemeFocusView` / `views/memefocus.html`)**:
+   - **No webcam used anywhere**: Triggers strictly from captured-screen AI distraction classification, unchanged static screen inactivity watchdog, or optional window focus-loss lock.
+   - Supports warning grace countdown, Chaos Mode multi-clip punishment overlay, built-in + custom clips, Ollama roast caption generation, and Caught Slacking gallery.
+
+3. **Modular Web Dashboard + Node Sync Server (`server.js`)**:
+   - Thin server entrypoint [server.js](server.js) backed by modular handlers in [server/](server/): `config.js`, `ocr.js`, `auth.js`, `storage.js`, `youtube.js`, `aiProxy.js`, `memes.js`, `static.js`, and `router.js`.
+   - Split HTML views under [views/](views/) assembled cleanly via `<!-- @include views/... -->` in [index.html](index.html), paired with focused JS modules in [js/](js/).
+   - Compatible sync between Browser (`localStorage` + `/api/user/state`) and Desktop (`DataStore`) with non-destructive historical merge.
+
+---
+
+## Privacy & Security Hygiene
+
+- All user accounts, study logs, TLS certificates/keys (`*.pem`, `*.key`, `*.crt`), `.env*` secrets, custom meme clips, and CMake build directories are excluded via [.gitignore](.gitignore).
+- Never commit API keys (such as optional Gemini Vision keys), local TLS private keys, or files under `data/`.
+- Desktop state resolution checks `DEEPSTUDY_USER` or local non-tracked `data/users/*.json` profiles dynamically without hardcoded personal credentials in source code.
+
+---
+
+## Quick Start
+
+### 1. Build & Run Native C++20 / Qt6 Desktop App (Linux)
+```bash
+cd desktop
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+./build/DeepStudy
+```
+For Windows MSVC / MinGW64 + `windeployqt`, follow [desktop/BUILD_WINDOWS.md](desktop/BUILD_WINDOWS.md).
+
+### 2. Run Node Web & Sync Server
 ```bash
 node server.js
 ```
-The server simultaneously listens on both ports:
-- **HTTP (Port 3000)**: `http://localhost:3000` or `http://<your-lan-ip>:3000`
-- **HTTPS (Port 3443)**: `https://localhost:3443` or `https://<your-lan-ip>:3443`
-
-> [!IMPORTANT]
-> **Screen Capture & AI Study Companion:**
-> Modern web browsers (Microsoft Edge, Firefox, Chrome) require a **Secure Context (HTTPS)** to enable `navigator.mediaDevices.getDisplayMedia` when accessed from another device on your local network (e.g., accessing from Windows via `192.168.1.12`).
->
-> 1. Open `https://192.168.1.12:3443` in Microsoft Edge or Firefox.
-> 2. Accept the self-signed SSL certificate:
->    - **Microsoft Edge:** Click **Advanced** → **Continue to 192.168.1.12 (unsafe)**.
->    - **Firefox:** Click **Advanced...** → **Accept the Risk and Continue**.
-> 3. Go to the **AI Companion** tab and click **Start Screen Sharing**!
-
-### Method 2: Direct Browser Launch
-You can also open `index.html` directly in any web browser (Chrome, Edge, Firefox, Brave) without any server required!
-
----
-
-## 📋 Tips for Best Results
-
-- **Taking Screenshots**: Capture the video player controls showing the red progress bar and timestamp (e.g. `03:45:10 / 11:20:00`).
-- **YouTube Chapters**: Open the YouTube video description, find the timestamps (e.g. `0:00:00 Intro`), copy them, click **"Paste YouTube Chapters"**, and paste!
-- **Gemini Vision (Optional)**: Click **Settings (⚙️)** in the top right to paste a Gemini API Key for instant AI visual parsing.
+- **HTTP:** `http://localhost:3000`
+- **HTTPS (for LAN `getDisplayMedia` screen share):** `https://localhost:3443`
+- **Local AI (Ollama):**
+  ```bash
+  OLLAMA_ORIGINS="http://localhost:3000,https://localhost:3443,http://127.0.0.1:3000" ollama serve
+  ```
