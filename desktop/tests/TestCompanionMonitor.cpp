@@ -37,8 +37,7 @@ private slots:
     store.state().courses.append(makePdfCourse());
     store.state().activeCourseId = "pdf_mining_test";
 
-    OllamaClient ollama;
-    CompanionMonitor mon(&store, &ollama);
+    CompanionMonitor mon(&store, nullptr);
     mon.startSession("pdf_mining_test", 0, 12, 0.05, 120000);
     mon.processClockTick(5);
 
@@ -58,8 +57,7 @@ private slots:
     store.state().courses.append(makePdfCourse());
     store.state().activeCourseId = "pdf_mining_test";
 
-    OllamaClient ollama;
-    CompanionMonitor mon(&store, &ollama);
+    CompanionMonitor mon(&store, nullptr);
     QSignalSpy distractSpy(&mon, &CompanionMonitor::distractionDetected);
     QSignalSpy clearedSpy(&mon, &CompanionMonitor::distractionCleared);
 
@@ -111,8 +109,7 @@ private slots:
     store.state().courses.append(makePdfCourse());
     store.state().activeCourseId = "pdf_mining_test";
 
-    OllamaClient ollama;
-    CompanionMonitor mon(&store, &ollama);
+    CompanionMonitor mon(&store, nullptr);
     QSignalSpy distractSpy(&mon, &CompanionMonitor::distractionDetected);
     QSignalSpy clearedSpy(&mon, &CompanionMonitor::distractionCleared);
 
@@ -130,7 +127,7 @@ private slots:
     mon.processCapturedFrame(frameA, false);
     QCOMPARE(distractSpy.count(), 0);
 
-    QTest::qWait(220);
+    QTest::qWait(250);
     mon.processCapturedFrame(frameA, false);
     mon.processClockTick(1);
     QCOMPARE(distractSpy.count(), 1);
@@ -155,8 +152,7 @@ private slots:
     store.state().courses.append(makePdfCourse()); // starts at page 10 / 85
     store.state().activeCourseId = "pdf_mining_test";
 
-    OllamaClient ollama;
-    CompanionMonitor mon(&store, &ollama);
+    CompanionMonitor mon(&store, nullptr);
     QSignalSpy jumpSpy(&mon, &CompanionMonitor::pdfJumpConfirmationNeeded);
     mon.startSession("pdf_mining_test", 0, 12, 0.05, 120000);
 

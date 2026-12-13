@@ -19,11 +19,15 @@ CompanionMonitor::CompanionMonitor(DataStore* store, OllamaClient* ollama, QObje
   connect(&m_sampleTimer, &QTimer::timeout, this, &CompanionMonitor::onSampleTick);
 
   if (m_ollama) {
-    connect(m_ollama, &OllamaClient::frameClassified, this, [this](const ActivityObservation& obs, const QString&) {
+    connect(m_ollama, &OllamaClient::frameClassified, this, [this](const ActivityObservation& obs, const QString& err) {
       m_aiInFlight = false;
       if (m_running) {
-        applyAiClassification(obs);
-        emit lockStatusChanged("AI Ready");
+        if (err.isEmpty()) {
+          applyAiClassification(obs);
+          emit lockStatusChanged("AI Ready");
+        } else {
+          emit lockStatusChanged("AI Offline (Idle & PDF Track Active)");
+        }
       }
     });
   }
