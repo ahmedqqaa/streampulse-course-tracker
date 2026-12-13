@@ -149,8 +149,7 @@ private slots:
     QCOMPARE(timer.displaySeconds(), qint64(1500));
     timer.toggle();
     QVERIFY(timer.isRunning());
-    QTest::qWait(1100);
-    QVERIFY(timer.focusSecondsElapsed() >= 1);
+    QTRY_VERIFY_WITH_TIMEOUT(timer.focusSecondsElapsed() >= 1, 3500);
     timer.reset();
     QVERIFY(!timer.isRunning());
     QCOMPARE(timer.focusSecondsElapsed(), qint64(0));

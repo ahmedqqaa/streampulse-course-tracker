@@ -114,6 +114,18 @@ OcrScanResult NativeOcrEngine::recognizePdfCrop(const QImage& preprocessedImg, i
       return out;
     }
   }
+  // Fallback without whitelist (guards older Tesseract 4.x LSTM whitelist quirks)
+  for (int psm : {6, 7}) {
+    const QString text = recognizeText(preprocessedImg, {}, psm);
+    const PdfPageParseResult parsed = extractPdfPageInfo(text, expectedTotalPages);
+    if (out.rawText.isEmpty()) out.rawText = text;
+    if (parsed.valid()) {
+      out.success = true;
+      out.rawText = text;
+      out.pageInfo = parsed;
+      return out;
+    }
+  }
   out.success = true;
   return out;
 }
