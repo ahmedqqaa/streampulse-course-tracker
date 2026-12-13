@@ -61,8 +61,6 @@ jobs:
           cmake --build desktop/build --parallel
 
       - name: Run Test 1 (DeepStudy_OcrParser)
-        id: t1
-        continue-on-error: true
         env:
           QT_QPA_PLATFORM: offscreen
           LC_NUMERIC: C
@@ -74,8 +72,6 @@ jobs:
           ./desktop/build/test_ocr_parser
 
       - name: Run Test 2 (DeepStudy_CompanionMonitor)
-        id: t2
-        continue-on-error: true
         env:
           QT_QPA_PLATFORM: offscreen
           LC_NUMERIC: C
@@ -87,8 +83,6 @@ jobs:
           ./desktop/build/test_companion_monitor
 
       - name: Run Test 3 (DeepStudy_ModelsAndStore)
-        id: t3
-        continue-on-error: true
         env:
           QT_QPA_PLATFORM: offscreen
           LC_NUMERIC: C
@@ -98,13 +92,6 @@ jobs:
           export LD_LIBRARY_PATH="${QT_ROOT}/lib:${LD_LIBRARY_PATH:-}"
           export QT_PLUGIN_PATH="${QT_ROOT}/plugins"
           ./desktop/build/test_models_store
-
-      - name: Verify All Linux QtTests Passed
-        run: |
-          if [[ "${{ steps.t1.outcome }}" != "success" || "${{ steps.t2.outcome }}" != "success" || "${{ steps.t3.outcome }}" != "success" ]]; then
-            echo "One or more Linux QtTests failed"
-            exit 1
-          fi
 
       - name: Package Portable Linux Archive
         shell: bash
