@@ -6,6 +6,7 @@
 #include <QProcess>
 #include <QTemporaryFile>
 #include <algorithm>
+#include <clocale>
 
 #if DEEPSTUDY_HAS_TESSERACT
 #include <leptonica/allheaders.h>
@@ -48,9 +49,10 @@ QString NativeOcrEngine::recognizeText(const QImage& preprocessedImg, const QStr
   QMutexLocker locker(&m_mutex);
   const QImage rgb = preprocessedImg.convertToFormat(QImage::Format_RGB888);
 
+  std::setlocale(LC_NUMERIC, "C");
   tesseract::TessBaseAPI api;
-  const QString tessDir = resolveTessdataPath();
-  const char* dataArg = tessDir.isEmpty() ? nullptr : tessDir.toUtf8().constData();
+  const QByteArray tessDirUtf8 = resolveTessdataPath().toUtf8();
+  const char* dataArg = tessDirUtf8.isEmpty() ? nullptr : tessDirUtf8.constData();
   if (api.Init(dataArg, "eng") == 0) {
     api.SetPageSegMode(static_cast<tesseract::PageSegMode>(psmMode));
     if (!whitelist.isEmpty()) {
@@ -102,7 +104,7 @@ QString NativeOcrEngine::recognizeViaCli(const QImage& img, const QString& white
 OcrScanResult NativeOcrEngine::recognizePdfCrop(const QImage& preprocessedImg, int expectedTotalPages) {
   OcrScanResult out;
   const QString whitelist = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:/.-[]() ";
-  for (int psm : {6, 11}) {
+  for (int psm : {6, 7, 11}) {
     const QString text = recognizeText(preprocessedImg, whitelist, psm);
     const PdfPageParseResult parsed = extractPdfPageInfo(text, expectedTotalPages);
     out.rawText = text;

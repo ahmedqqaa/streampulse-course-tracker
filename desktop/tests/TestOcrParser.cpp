@@ -54,13 +54,17 @@ private slots:
     {
       QPainter p(&darkToolbar);
       p.setPen(QColor("#f8fafc"));
-      QFont f("Sans", 24, QFont::Bold);
+      QFont f;
+      f.setStyleHint(QFont::SansSerif);
+      f.setPixelSize(28);
+      f.setBold(true);
       p.setFont(f);
       p.drawText(darkToolbar.rect(), Qt::AlignCenter, "13 / 85");
     }
 
     const double lum = regionAverageLuminance(darkToolbar, darkToolbar.rect());
-    QVERIFY2(lum < 90.0, "Dark toolbar background should trigger InvertContrast");
+    QVERIFY2(lum > 28.0, "Drawn white text pixels missing from dark toolbar (check headless font availability)");
+    QVERIFY2(lum < 110.0, "Dark toolbar background should trigger InvertContrast");
 
     const QImage inverted = preprocessCrop(darkToolbar, darkToolbar.rect(), 2.0, PreprocessMode::InvertContrast);
     // 320 * 2.0 upscale + 16px padding on left and right = 672px
@@ -79,7 +83,10 @@ private slots:
     {
       QPainter p(&lightToolbar);
       p.setPen(QColor("#111827"));
-      QFont f("Sans", 24, QFont::Bold);
+      QFont f;
+      f.setStyleHint(QFont::SansSerif);
+      f.setPixelSize(28);
+      f.setBold(true);
       p.setFont(f);
       p.drawText(lightToolbar.rect(), Qt::AlignCenter, "27 / 85");
     }
