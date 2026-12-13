@@ -29,8 +29,11 @@ QT_PLUGINS_DIR=""
 if [[ -n "${QT_PLUGIN_PATH:-}" && -d "${QT_PLUGIN_PATH}" ]]; then
   QT_PLUGINS_DIR="${QT_PLUGIN_PATH}"
 fi
-if [[ -z "${QT_PLUGINS_DIR}" && -n "${Qt6_DIR:-}" && -d "${Qt6_DIR}/../../../plugins" ]]; then
-  QT_PLUGINS_DIR="$(cd "${Qt6_DIR}/../../../plugins" && pwd)"
+if [[ -z "${QT_PLUGINS_DIR}" && -f "${BUILD_DIR}/CMakeCache.txt" ]]; then
+  CMAKE_QT6_DIR="$(grep -m1 '^Qt6_DIR:PATH=' "${BUILD_DIR}/CMakeCache.txt" | cut -d= -f2- || true)"
+  if [[ -n "${CMAKE_QT6_DIR}" && -d "${CMAKE_QT6_DIR}/../../../plugins" ]]; then
+    QT_PLUGINS_DIR="$(cd "${CMAKE_QT6_DIR}/../../../plugins" && pwd)"
+  fi
 fi
 if [[ -z "${QT_PLUGINS_DIR}" ]]; then
   for tool in qtpaths6 qtpaths qmake6 qmake; do

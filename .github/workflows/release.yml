@@ -65,7 +65,8 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           LC_NUMERIC: C
         run: |
-          QT_ROOT="$(cd "${Qt6_DIR}/../../.." && pwd)"
+          CMAKE_QT6_DIR="$(grep -m1 '^Qt6_DIR:PATH=' desktop/build/CMakeCache.txt | cut -d= -f2-)"
+          QT_ROOT="$(cd "${CMAKE_QT6_DIR}/../../.." && pwd)"
           export LD_LIBRARY_PATH="${QT_ROOT}/lib:${LD_LIBRARY_PATH:-}"
           export QT_PLUGIN_PATH="${QT_ROOT}/plugins"
           ctest --test-dir desktop/build --output-on-failure
