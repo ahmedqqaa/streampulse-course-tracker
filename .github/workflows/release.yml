@@ -65,8 +65,9 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           LC_NUMERIC: C
         run: |
-          export LD_LIBRARY_PATH="${Qt6_DIR}/../../lib:${LD_LIBRARY_PATH:-}"
-          export QT_PLUGIN_PATH="${Qt6_DIR}/../../plugins"
+          QT_ROOT="$(cd "${Qt6_DIR}/../../.." && pwd)"
+          export LD_LIBRARY_PATH="${QT_ROOT}/lib:${LD_LIBRARY_PATH:-}"
+          export QT_PLUGIN_PATH="${QT_ROOT}/plugins"
           ctest --test-dir desktop/build --output-on-failure
 
       - name: Package Portable Linux Archive
